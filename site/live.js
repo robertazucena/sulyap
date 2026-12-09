@@ -153,7 +153,7 @@
   }, true);
 
   Promise.all([
-    get("public_stories?select=*&order=published_at.desc&limit=80"),
+    get("public_stories?select=*&order=published_at.desc&limit=300"),
     get("sources?select=name,region&active=eq.true"),
   ])
     .then(([rows, sources]) => {

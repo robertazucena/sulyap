@@ -149,23 +149,29 @@ You receive a group of items (outlet, headline, the feed's short summary) that w
 - notes: tell the editor about anything conflicting, uncertain or missing.
 Rules: use only facts stated in the items; never add outside knowledge, figures or quotes. When outlets disagree, say so in the brief and in notes. Attribute claims ("police said", "according to PAGASA"). Neutral tone, no opinion. Pick the closest topic, region (National for nationwide or Manila-government news) and illustration scene.`;
 
-type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string };
+type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string; fetched_at: string };
+// Archive mode: one past news day, no attach step, own cap; stories keep the date the news ran.
+type Archive = { since: string; until: string; max: number };
 
-async function draft() {
-  if (!(await claimRun("draft"))) return { skipped: "ran recently" };
+async function draft(arc?: Archive) {
+  if (!arc && !(await claimRun("draft"))) return { skipped: "ran recently" };
   const now = Date.now();
-  const since = new Date(now - ITEM_WINDOW_H * 3600_000).toISOString();
+  const since = arc ? arc.since : new Date(now - ITEM_WINDOW_H * 3600_000).toISOString();
   const storySince = new Date(now - OPEN_STORY_WINDOW_H * 3600_000).toISOString();
 
   // 1. free attach
-  const { data: matches, error: mErr } = await db.rpc("attach_matches", { since, story_since: storySince, min_sim: 0.45 });
+  const { data: matches, error: mErr } = arc
+    ? { data: [] as { article_id: number; story_id: number }[], error: null }
+    : await db.rpc("attach_matches", { since, story_since: storySince, min_sim: 0.45 });
   if (mErr) throw mErr;
   for (const m of matches ?? []) {
     await db.from("articles").update({ story_id: m.story_id }).eq("id", m.article_id).is("story_id", null);
   }
 
   // 2. free grouping (union-find over similar headline pairs)
-  const { data: pairs, error: pErr } = await db.rpc("candidate_pairs", { since, min_sim: 0.30 });
+  const { data: pairs, error: pErr } = arc
+    ? await db.rpc("candidate_pairs_window", { since, until: arc.until, min_sim: 0.30 })
+    : await db.rpc("candidate_pairs", { since, min_sim: 0.30 });
   if (pErr) throw pErr;
   const parent = new Map<number, number>();
   const find = (x: number): number => {
@@ -180,7 +186,7 @@ async function draft() {
   if (!ids.length) return { attached: matches?.length ?? 0, groups: 0, new_drafts: 0 };
 
   const { data: rows, error: aErr } = await db
-    .from("articles").select("id,title,summary,source_id,sources(name)").in("id", ids).is("story_id", null);
+    .from("articles").select("id,title,summary,source_id,fetched_at,sources(name)").in("id", ids).is("story_id", null);
   if (aErr) throw aErr;
   // deno-lint-ignore no-explicit-any
   const byId = new Map<number, Item>((rows ?? []).map((r: any) => [r.id, { ...r, outlet: r.sources?.name ?? "Unknown" }]));
@@ -207,7 +213,7 @@ async function draft() {
   const { count: today } = await db
     .from("stories").select("id", { count: "exact", head: true })
     .eq("drafted_by", "claude").gte("created_at", new Date(now - 86_400_000).toISOString());
-  const budget = Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
+  const budget = arc ? arc.max : Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return { groups: groups.length, skipped: "ANTHROPIC_API_KEY secret not set" };
 
   const client = new Anthropic(); // reads ANTHROPIC_API_KEY
@@ -251,6 +257,11 @@ async function draft() {
       topic: s.topic, region: s.region, place: s.place || null, scene: s.scene,
       title: s.title, dek: s.dek, brief: s.brief, facts: s.facts,
       drafted_by: "claude", draft_model: m.model ?? MODEL, draft_notes: s.notes || null,
+      // archive: dated when the second outlet carried it, i.e. when Sulyap would have run it
+      ...(arc ? (() => {
+        const at = g.filter((i) => used.includes(i.id)).map((i) => i.fetched_at).sort()[1] ?? g[0].fetched_at;
+        return { archive: true, created_at: at, published_at: at };
+      })() : {}),
     }).select("id").single();
     if (insErr) throw insErr;
     await db.from("articles").update({ story_id: row.id }).in("id", used).is("story_id", null);
@@ -291,6 +302,15 @@ Deno.serve(async (req) => {
     const body: Record<string, unknown> = { by_editor: FORCE };
     if (step === "collect" || step === "all") body.collect = await collect();
     if (step === "draft" || step === "all") body.draft = await draft();
+    if (step === "archive") {
+      // one past news day; only with the BACKFILL_TOKEN secret (never public, never on a schedule)
+      const tok = Deno.env.get("BACKFILL_TOKEN");
+      if (!tok || req.headers.get("x-backfill-token") !== tok) return new Response("forbidden", { status: 403, headers: CORS });
+      const q = new URL(req.url).searchParams;
+      const since = new Date(q.get("since") ?? ""), until = new Date(q.get("until") ?? "");
+      if (isNaN(+since) || isNaN(+until) || until <= since || +until - +since > 2 * 86400_000) return new Response("bad window", { status: 400 });
+      body.archive = await draft({ since: since.toISOString(), until: until.toISOString(), max: Math.min(12, +(q.get("max") ?? 8)) });
+    }
     return Response.json(body, { headers: CORS });
   } catch (e) {
     console.error(e);
