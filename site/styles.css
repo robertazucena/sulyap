@@ -162,3 +162,17 @@ html.pl-on{overflow:hidden}
 #rnotes:empty{display:none}
 /* slideshow + story viewer: the photo fills the frame (it used to get its height from the illustration) */
 .slide .slide-art,.v-art{position:absolute;inset:0}
+/* top stories: the new slide fades in ON TOP of the old one (no dip to black between them) */
+.slide{transition:opacity 0s .7s,visibility 0s .7s;z-index:0}
+.slide.on{z-index:1;transition:opacity .7s cubic-bezier(.4,0,.2,1)}
+.slide-art img.ph{backface-visibility:hidden}
+/* Around the country: the three regions share rows, so each story lines up across columns */
+.sec-row:has(>div>h3.rg){grid-template-rows:auto repeat(3,auto)}
+.sec-row:has(>div>h3.rg)>div{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
+.sec-row:has(>div>h3.rg)>div>.sc{display:flex}
+.sec-row:has(>div>h3.rg)>div>.sc>a{display:flex;flex-direction:column;width:100%}
+.sec-row:has(>div>h3.rg)>div>.sc .meta{margin-top:auto}
+/* top stories list: the "Click again to read" line always keeps its space and only fades in,
+   so selecting a story never changes the list height (no push-down of the hero or the page) */
+.chap small{max-height:none;opacity:0;transition:opacity .3s}
+.chap.on small{opacity:1}
