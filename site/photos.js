@@ -1,0 +1,327 @@
+// Sulyap photo library: representative photos (Unsplash, Pexels), picked by a story's scene and topic.
+// They never show the event in the story; every one is credited on the image and on #/credits.
+window.SULYAP_PHOTOS = {
+ "gavel": {
+  "src": "https://images.unsplash.com/photo-1767972463877-b64ba4283cd0?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Sasun Bughdaryan",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@sasun1990?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/FaTLrG5-ViE?utm_source=sulyap&utm_medium=referral"
+ },
+ "justice": {
+  "src": "https://images.unsplash.com/photo-1774898988393-5c752e4d55e9?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Sasun Bughdaryan",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@sasun1990?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/YFz39MOmxnQ?utm_source=sulyap&utm_medium=referral"
+ },
+ "gavel2": {
+  "src": "https://images.unsplash.com/photo-1767972159674-460283907c21?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Sasun Bughdaryan",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@sasun1990?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/qVOJqYI37qE?utm_source=sulyap&utm_medium=referral"
+ },
+ "courtroom": {
+  "src": "https://images.unsplash.com/photo-1758541213979-fe8c9996e197?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Thanh Ly",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@thanhly?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/tdHPQQUjeWg?utm_source=sulyap&utm_medium=referral"
+ },
+ "flag1": {
+  "src": "https://images.unsplash.com/photo-1677385433524-8ef48474f07c?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Manolet Santos",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@lilang_ulap?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/IEVfhfeyrKM?utm_source=sulyap&utm_medium=referral"
+ },
+ "flag2": {
+  "src": "https://images.unsplash.com/photo-1678371270802-24596a4de23f?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "engin akyurt",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@enginakyurt?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/hov7s3PwsHU?utm_source=sulyap&utm_medium=referral"
+ },
+ "museumflag": {
+  "src": "https://images.unsplash.com/photo-1782555252604-0f546934dc3e?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "angela victorio",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@anjlvi?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/sX1eBTkT7CE?utm_source=sulyap&utm_medium=referral"
+ },
+ "museum": {
+  "src": "https://images.unsplash.com/photo-1655016268120-383558788b37?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Myk Miravalles",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@iammyk?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/hzNPOLsw8bs?utm_source=sulyap&utm_medium=referral"
+ },
+ "bldg1": {
+  "src": "https://images.unsplash.com/photo-1592119482011-230afaca83ee?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "RJ Joquico",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@rjoquico?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/rMeo_4lBqiM?utm_source=sulyap&utm_medium=referral"
+ },
+ "bldg2": {
+  "src": "https://images.unsplash.com/photo-1619512673066-88a911c72026?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Richard Vance Cabusao",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@rxchi_cb?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/ZoQQyAIi1jg?utm_source=sulyap&utm_medium=referral"
+ },
+ "bldg3": {
+  "src": "https://images.unsplash.com/photo-1725350991674-8a93727853ae?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Alvin Cabaltera",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@alvincabaltera?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/2C5-oeU06mQ?utm_source=sulyap&utm_medium=referral"
+ },
+ "postoffice": {
+  "src": "https://images.unsplash.com/photo-1691948477468-04f4a483db30?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Eyu Bonina",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@yuitograpiya?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/8gbrYVFLcns?utm_source=sulyap&utm_medium=referral"
+ },
+ "gate": {
+  "src": "https://images.unsplash.com/photo-1736122094944-da4deea774ab?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "German Rivera De La Torre",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@potato_traveler?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/TBDUapl7H_4?utm_source=sulyap&utm_medium=referral"
+ },
+ "skyline": {
+  "src": "https://images.unsplash.com/photo-1597659102227-9cac32a4e749?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Kristine Wook",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@kwook?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/yb2j7dntJ3c?utm_source=sulyap&utm_medium=referral"
+ },
+ "araneta": {
+  "src": "https://images.unsplash.com/photo-1548231580-91b31806afea?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Rey Melvin Caraan",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@reymelvinwafu?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/ZVTkEY6rDD8?utm_source=sulyap&utm_medium=referral"
+ },
+ "citynight": {
+  "src": "https://images.unsplash.com/photo-1521367887256-cd1eb3a83057?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Donnie",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@donniiee96?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/1Y0-8A4mkEc?utm_source=sulyap&utm_medium=referral"
+ },
+ "makatinight": {
+  "src": "https://images.unsplash.com/photo-1716661066935-52b635f9d93a?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Eula Xandrea Dimapilis",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@x_xandrea_x?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/sAOivW5RnPU?utm_source=sulyap&utm_medium=referral"
+ },
+ "makati": {
+  "src": "https://images.unsplash.com/photo-1774249447163-dd65e2b233c9?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Phillip Flores",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@pflores?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/Lnqn-AqKr_Y?utm_source=sulyap&utm_medium=referral"
+ },
+ "peso": {
+  "src": "https://images.unsplash.com/photo-1608521704450-893e5ac294fc?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Mari Gimenez",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@marigimenez?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/iCNNEpTKMoE?utm_source=sulyap&utm_medium=referral"
+ },
+ "waves": {
+  "src": "https://images.unsplash.com/photo-1488278905738-514111aa236c?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Ant Rozetsky",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@rozetsky?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/q-DJ9XhKkhA?utm_source=sulyap&utm_medium=referral"
+ },
+ "seafog": {
+  "src": "https://images.unsplash.com/photo-1470115209269-18dd2d7285cd?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "John Towner",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@heytowner?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/FD_sabE544U?utm_source=sulyap&utm_medium=referral"
+ },
+ "rainsea": {
+  "src": "https://images.unsplash.com/photo-1584820537082-8e19daff36bd?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Daniel Lerman",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@dlerman6?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/GBkssTODNT0?utm_source=sulyap&utm_medium=referral"
+ },
+ "prestorm": {
+  "src": "https://images.unsplash.com/photo-1625502587800-ed9019776a28?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Igor Karimov",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@ingvar_erik?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/E3SsL0NiQ10?utm_source=sulyap&utm_medium=referral"
+ },
+ "flood1": {
+  "src": "https://images.unsplash.com/photo-1737430566404-54a89752399a?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Ronald Cadelina",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@naldex_09?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/C4jlDM4_KYg?utm_source=sulyap&utm_medium=referral"
+ },
+ "flood2": {
+  "src": "https://images.unsplash.com/photo-1737430566442-cfc9a90f3d34?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Ronald Cadelina",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@naldex_09?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/EIt8W9oVjvo?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_storm": {
+  "src": "photos/89f250496e_pexels-photo-32988688.webp",
+  "by": "Tear Cordez",
+  "site": "Pexels",
+  "profile": "",
+  "page": ""
+ },
+ "p_pump": {
+  "src": "photos/6edb7d9922_pexels-photo-32988602.webp",
+  "by": "Tear Cordez",
+  "site": "Pexels",
+  "profile": "",
+  "page": ""
+ },
+ "p_cebu": {
+  "src": "photos/03125f30ea_pexels-photo-32988639.webp",
+  "by": "Tear Cordez",
+  "site": "Pexels",
+  "profile": "",
+  "page": ""
+ },
+ "p_bgc": {
+  "src": "photos/317283442d_photo-1580465446156-0a5b3eee11ae.webp",
+  "by": "JC Gellidon",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@jcgellidon?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/pxrn4Z671BI?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_farm": {
+  "src": "photos/44354f0c69_photo-1653481006616-aab561a77a3b.webp",
+  "by": "Aiva Apsite",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@aivenieks?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/rCW4Sq6N5uk?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_civic": {
+  "src": "photos/57b49a2e37_photo-1613896527026-f195d5c818ed.webp",
+  "by": "Wander Fleur",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@wanderfleur?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/1lmGTHdQdjM?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_sportscourt": {
+  "src": "photos/6feaf70262_photo-1612872087720-bb876e2e67d1.webp",
+  "by": "Jannes Glas",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@jannesglas?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/0NaQQsLWLkA?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_river": {
+  "src": "photos/0fc01c7018_photo-1550056759-59c21812bb7a.webp",
+  "by": "Ariane Joy Cacay",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@ariane02?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/Bz-KZygL6oc?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_fintech": {
+  "src": "photos/a2e4989907_photo-1509017174183-0b7e0278f1ec.webp",
+  "by": "Jonas Leupe",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@jonasleupe?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/0IVop5v4MMU?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_quake": {
+  "src": "photos/93bd98f2f8_photo-1590077983181-7cb31a76ed7f.webp",
+  "by": "Michael Rivera",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@monkeydmykie?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/iWzLuYS7Cdo?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_film": {
+  "src": "photos/16bdf7d8f8_photo-1517604931442-7e0c8ed2963c.webp",
+  "by": "Krists Luhaers",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@kristsll?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/AtPWnYNDJnM?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_pines": {
+  "src": "photos/df00726a18_photo-1666029584705-6c1d16984c22.webp",
+  "by": "Ivan Arcilla",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@ivanarc?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/1pwpsrjAy4E?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_clinic": {
+  "src": "photos/350321077d_photo-1611694449252-02453c27856a.webp",
+  "by": "Mufid Majnun",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@mufidpwt?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/cM1aU42FnRg?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_track": {
+  "src": "photos/44ce4018d2_photo-1502904550040-7534597429ae.webp",
+  "by": "Steven Lelham",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@slelham?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/atSaEOeE8Nk?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_towers": {
+  "src": "photos/d83bf1b397_photo-1615989387035-f78b2fc7c46d.webp",
+  "by": "Pao Dayag",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@wisdomsky?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/jgmuxp2CesQ?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_komiks": {
+  "src": "photos/e055ceb53e_photo-1612036782180-6f0b6cd846fe.webp",
+  "by": "Erik Mclean",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@introspectivedsgn?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/8SeJUmfahu0?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_coast1": {
+  "src": "photos/7a6be75a8c_photo-1498457764404-1790a9bbc781.webp",
+  "by": "Jeff Nafura",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@jeffnafz?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/mqVx8YtLOwo?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_coast2": {
+  "src": "photos/d7fec1550d_photo-1549714301-24ca408b5446.webp",
+  "by": "Bas van Wylick",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@bas_bont?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/xJBgzu3JZnY?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_city2": {
+  "src": "photos/8c7dd8ae5e_photo-1708673438435-28b7fd3e3aa4.webp",
+  "by": "Haci",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@e_haci?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/RRSSi-7Xyno?utm_source=sulyap&utm_medium=referral"
+ },
+ "p_coast3": {
+  "src": "photos/feff47179e_photo-1542533382-b42a59d8bd39.webp",
+  "by": "John Hernandez",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@johnwolf3?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/IL-fBBnF-GU?utm_source=sulyap&utm_medium=referral"
+ }
+};
+window.SULYAP_POOLS = {"law": ["gavel", "courtroom", "flag1", "justice", "bldg1", "gavel2", "museumflag", "flag2", "postoffice"], "civic": ["museumflag", "bldg1", "p_civic", "flag1", "bldg2", "museum", "bldg3", "postoffice", "gate", "flag2"], "city": ["skyline", "p_cebu", "araneta", "citynight", "p_city2", "makatinight"], "towers": ["makati", "p_towers", "p_bgc", "makatinight"], "bank": ["peso", "p_bgc", "makati", "p_fintech"], "fintech": ["p_fintech", "peso"], "storm": ["p_storm", "rainsea", "waves", "seafog", "prestorm"], "pump": ["flood1", "p_pump", "flood2"], "coast": ["p_coast1", "p_coast2", "p_coast3"], "court": ["p_sportscourt"], "track": ["p_track"], "farm": ["p_farm"], "river": ["p_river"], "quake": ["p_quake"], "film": ["p_film"], "pines": ["p_pines"], "clinic": ["p_clinic"], "komiks": ["p_komiks"]};
+window.SULYAP_PICK = (s) => {
+  const key = s.scene === "court" && s.topic !== "sports" ? "law" : s.scene;
+  const pool = SULYAP_POOLS[key] || SULYAP_POOLS.civic;
+  const k = pool[(s.id * 7 + 3) % pool.length];
+  const p = SULYAP_PHOTOS[k];
+  return { ...p, key: k, url: p.src, credit: `${p.by} / ${p.site}` };
+};

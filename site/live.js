@@ -51,7 +51,9 @@
       .sort((a, b) => b.outlets.length - a.outlets.length || a.mins - b.mins)
       .slice(0, 4)
       .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: `#/story/${s.id}` }));
-    return { stories, outlets, now };
+    // one representative photo per story, credited (photos.js)
+    const photos = window.SULYAP_PICK ? Object.fromEntries(stories.map((s) => [s.id, SULYAP_PICK(s)])) : {};
+    return { stories, outlets, now, photos };
   }
 
   async function get(path) {
