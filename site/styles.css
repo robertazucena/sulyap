@@ -35,3 +35,19 @@ nav.main a{transition:color .25s var(--ease-ui),background-color var(--t-ui) var
 .subbar button{transition:background-color var(--t-ui) var(--ease-ui),filter var(--t-ui) var(--ease-ui),transform .16s var(--ease-ui)}
 @media (hover:hover) and (pointer:fine){.subbar button:hover{filter:brightness(1.35)}}
 .subbar button:active{transform:scale(.97)}
+
+/* ---------- outlet marks: each outlet's own logo (logos.js), initials as fallback ----------
+   Rounded squares like app icons, so square logos (The Manila Times, Philstar) are never clipped. */
+.outlets i,.lede-cov i,.src i{border-radius:10px}
+.lede-cov i{border-radius:8px}
+.stack i{border-radius:7px}
+i.logo{overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+i.logo img{width:100%;height:100%;object-fit:cover;display:block}
+/* the publisher name is a plain text link, not a chip button */
+.outlets a.pub-link,.lede-cov a.pub-link{border:0;padding:0;background:none;border-radius:0;white-space:normal;font-size:inherit;color:inherit;
+  text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color var(--t-ui) var(--ease-ui)}
+@media (hover:hover) and (pointer:fine){.outlets a.pub-link:hover,.lede-cov a.pub-link:hover{background:none;text-decoration-color:currentColor}}
+.outlets a.pub-link:active{transform:none}
+/* number highlights share the class name "hl" with the home headlines column, whose display:flex
+   turned every highlighted figure into a full-width yellow bar. Keep the highlight inline text. */
+mark.hl{display:inline;border-bottom:0;padding:0 1px}
