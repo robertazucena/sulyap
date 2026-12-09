@@ -11,6 +11,16 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="preloader" aria-hidden="true">
+  <div class="pl-paper">
+    <div class="pl-page pl-left"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>
+    <div class="pl-page pl-right"><i class="pl-mast"></i><i></i><i class="s"></i><i></i><i class="pl-img"></i><i></i><i class="s"></i></div>
+    <div class="pl-flip"><div class="pl-page pl-front"><i class="pl-mast"></i><i></i><i></i><i class="s"></i><i class="pl-img"></i><i></i></div><div class="pl-page pl-back"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i class="s"></i><i></i><i></i></div></div>
+  </div>
+  <div class="pl-word"><b>SULYAP</b><svg width="12" height="12" viewBox="0 0 14 14"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></div>
+  <div class="pl-cap">Turning to today’s front page</div>
+</div>
+<noscript><style>#preloader{display:none}</style></noscript>
 <div class="now" aria-label="Right now"><div class="wrap" id="now"></div></div>
 <header class="top">
   <div class="wrap bar">
@@ -52,5 +62,10 @@
 <script src="photos-commons.js"></script>
 <script src="photos-subjects.js"></script>
 <script src="live.js"></script>
+<script src="motion.js"></script>
+<!-- membership (sign-in, saved sync, reader notes) is paused until setup is finished:
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="member.js"></script>
+-->
 </body>
 </html>

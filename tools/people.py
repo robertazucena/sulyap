@@ -42,6 +42,8 @@ PEOPLE = {
 }
 # the file title must also carry a first name or alias, to keep out namesakes
 MUST = {"p_sara": "sara", "p_rodrigo": "rodrigo|digong", "p_marcos": "bongbong|marcos jr|bbm", "p_padilla": "robin", "p_lacson": "panfilo|ping", "p_romualdez": "martin", "p_trillanes": "antonio|sonny|trillanes iv", "p_diokno": "chel", "p_cayetano": "alan", "p_escudero": "chiz|francis", "p_legarda": "loren", "p_marcoleta": "rodante", "p_quiboloy": "apollo", "p_leviste": "leandro", "p_estrada": "jinggoy", "p_gatchalian": "win|sherwin", "p_pangilinan": "kiko|francis", "p_delarosa": "dela rosa|bato", "p_panelo": "salvador|sal ", "p_cusi": "alfonso", "p_trump": "donald", "p_pope": "leo xiv|prevost", "p_pattinson": "robert", "p_caine": "michael", "p_buffett": "warren", "p_cyrus": "miley", "p_taylor": "andy taylor", "p_miller": "frank miller", "p_tuan": "mark", "p_mikha": "mikha", "p_abay": "dong"}
+# one person per photo: titles naming someone else too ("X and Y", "X with Y") are skipped
+TWO = re.compile(r"\band\b|\bwith\b|&|,\s*(sen|rep|sec|mayor|gov|atty)\.?\s", re.I)
 BAD = re.compile(r"collage|rally|protest|signature|logo|poster|tomb|grave|mausoleum|house of|residence|ancestral|monument|statue|mural|caricature|cartoon|family|wedding|funeral", re.I)
 
 
@@ -74,5 +76,5 @@ def portraits(name, sur, want=6):
 if __name__ == "__main__":
     res = {}
     for k, (_, name, sur) in PEOPLE.items():
-        res[k] = [x for x in portraits(name, sur) if re.search(MUST[k], x["title"], re.I)]; print(k, len(res[k]), file=sys.stderr); time.sleep(1.5)
+        res[k] = [x for x in portraits(name, sur) if re.search(MUST[k], x["title"], re.I) and not TWO.search(x["title"])]; print(k, len(res[k]), file=sys.stderr); time.sleep(1.5)
     json.dump(res, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "people_sources.json"), "w"), ensure_ascii=False, indent=0)

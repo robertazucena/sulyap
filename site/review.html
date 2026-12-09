@@ -199,6 +199,7 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
     <button class="tab" role="tab" data-s="published" aria-selected="false">Published <span class="count" id="c-published"></span></button>
     <button class="tab" role="tab" data-s="rejected" aria-selected="false">Rejected <span class="count" id="c-rejected"></span></button>
     <button class="tab" role="tab" data-s="inbox" aria-selected="false">Inbox <span class="count" id="c-inbox"></span></button>
+    <button class="tab" role="tab" data-s="notes" aria-selected="false">Reader notes <span class="count" id="c-notes"></span></button>
   </nav>
   <div class="sp"></div>
   <span class="run hidden" id="run"></span>
@@ -246,6 +247,7 @@ const LISTS = {
   published: ["Published", "Live on Sulyap now. Take a story down to move it back to review."],
   rejected: ["Rejected", "Drafts that will not run. Move one back if you change your mind."],
   inbox: ["Inbox", ""],
+  notes: ["Reader notes", "Notes from members. Nothing appears on the site until you approve it."],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -306,8 +308,10 @@ function nextRun() {
 /* ---------------- lists ---------------- */
 async function counts() {
   const q = (s) => sb.from("stories").select("id", { count: "exact", head: true }).eq("status", s);
-  const [r, p, j, m] = await Promise.all([q("review"), q("published"), q("rejected"),
-    sb.from("messages").select("id", { count: "exact", head: true }).eq("handled", false)]);
+  const [r, p, j, m, n] = await Promise.all([q("review"), q("published"), q("rejected"),
+    sb.from("messages").select("id", { count: "exact", head: true }).eq("handled", false),
+    sb.from("reader_notes").select("id", { count: "exact", head: true }).eq("status", "pending")]);
+  $("#c-notes").textContent = n.count || "";
   $("#c-review").textContent = r.count || ""; $("#c-published").textContent = p.count || "";
   $("#c-rejected").textContent = j.count || ""; $("#c-inbox").textContent = m.count || "";
 }
@@ -319,9 +323,10 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = async () => {
 }));
 
 async function load(selectId) {
-  $("#desk").classList.toggle("inbox", status === "inbox");
+  $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes");
   $("#qtitle").textContent = LISTS[status][0]; $("#qsub").textContent = LISTS[status][1];
   if (status === "inbox") return loadInbox(selectId);
+  if (status === "notes") return loadNotes(selectId);
   const order = status === "published" ? "published_at" : "created_at";
   const { data, error } = await sb.from("stories")
     .select("id,title,topic,region,created_at,published_at,draft_notes,articles(sources(name))")
@@ -355,6 +360,7 @@ function blank() {
 $("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".q"); if (!b) return;
   if (b.dataset.mid) return openMsg(+b.dataset.mid);
+  if (b.dataset.nid) return openNote(+b.dataset.nid);
   if (dirty) await save(true);
   open(+b.dataset.id);
 });
@@ -496,12 +502,59 @@ document.addEventListener("keydown", async (e) => {
   const mod = e.metaKey || e.ctrlKey, typing = /textarea|input|select/i.test(document.activeElement.tagName);
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
   if (mod && e.key === "Enter" && $("#publish")) { e.preventDefault(); decide("published"); return; }
-  if (typing || mod || !current || status === "inbox") return;
+  if (typing || mod || !current || status === "inbox" || status === "notes") return;
   if (e.key === "j" || e.key === "k") {
     const idx = items.findIndex((s) => s.id === current.id), to = items[idx + (e.key === "j" ? 1 : -1)];
     if (to) { if (dirty) await save(true); open(to.id); document.querySelector(`.q[data-id="${to.id}"]`)?.scrollIntoView({ block: "nearest" }); }
   }
 });
+
+/* ---------------- reader notes ---------------- */
+let rnotes = [];
+const NOTE_STATE = { pending: "Waiting", approved: "On the site", rejected: "Rejected" };
+async function loadNotes(selectId) {
+  const { data, error } = await sb.from("reader_notes").select("*,stories(title)").order("created_at", { ascending: false }).limit(200);
+  if (error) return toast("Couldn't load reader notes.");
+  const rank = { pending: 0, approved: 1, rejected: 2 };
+  rnotes = data.sort((a, b) => rank[a.status] - rank[b.status]);
+  $("#list").innerHTML = rnotes.length ? rnotes.map((n) => `<li><button class="q" data-nid="${n.id}" aria-current="false" style="${n.status === "pending" ? "" : "opacity:.6"}">
+      <h3>${esc(n.body.slice(0, 90))}${n.body.length > 90 ? "…" : ""}</h3>
+      <div class="row"><span>${esc(n.name)}, ${ago(n.created_at)}</span>${n.status === "pending" ? '<span class="flag">Waiting</span>' : ""}</div></button></li>`).join("")
+    : `<li class="qempty"><b>No reader notes yet.</b>When members add a note to a story, it waits here for you.</li>`;
+  const id = selectId ?? rnotes.find((n) => n.status === "pending")?.id ?? rnotes[0]?.id;
+  if (id) openNote(id); else { current = null; $("#page").innerHTML = '<div class="blank"><div><b>All clear</b>No notes waiting.</div></div>'; }
+}
+function openNote(id) {
+  const n = rnotes.find((x) => x.id === id); if (!n) return;
+  current = null;
+  document.querySelectorAll(".q").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.nid === id)));
+  $("#page").innerHTML = `<div class="sheet">
+    <p class="hint" style="font-size:14px">On the story: <b style="color:var(--ink)">${esc(n.stories?.title || "")}</b></p>
+    <div class="msg">${esc(n.body)}</div>
+    <p class="byline"><span class="tag${n.status === "pending" ? " open" : ""}">${NOTE_STATE[n.status]}</span> From <b>${esc(n.name)}</b>, ${ago(n.created_at)}.</p>
+    <p class="hint" style="font-size:14px">Approve notes that add context, a correction or a fair question. Reject insults, spam and claims with no basis.</p>
+  </div>
+  <div class="actions">
+    ${n.status !== "approved" ? '<button class="btn dark" id="nApprove">Approve</button>' : ""}
+    ${n.status !== "rejected" ? `<button class="btn" id="nReject">${n.status === "approved" ? "Take down" : "Reject"}</button>` : ""}
+    <span class="sp"></span><button class="btn quiet" id="nBlock">Block this member</button></div>`;
+  const decideNote = async (to, msg) => {
+    const { data: { user } } = await sb.auth.getUser();
+    const { error } = await sb.from("reader_notes").update({ status: to, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", n.id);
+    if (error) return toast("Couldn't update the note.");
+    toast(msg); await counts(); loadNotes();
+  };
+  $("#nApprove") && ($("#nApprove").onclick = () => decideNote("approved", "Approved. It's on the story now."));
+  $("#nReject") && ($("#nReject").onclick = () => decideNote("rejected", n.status === "approved" ? "Taken down." : "Rejected."));
+  let armed = false;
+  $("#nBlock").onclick = async (e) => {
+    if (!armed) { armed = true; e.target.textContent = "Click again to block"; return; }
+    const { error } = await sb.from("members").update({ banned: true }).eq("user_id", n.user_id);
+    if (error) return toast("Couldn't block the member.");
+    await sb.from("reader_notes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("user_id", n.user_id).eq("status", "pending");
+    toast("Blocked. Their waiting notes were rejected and they can't post again."); await counts(); loadNotes();
+  };
+}
 
 /* ---------------- inbox ---------------- */
 let messages = [];

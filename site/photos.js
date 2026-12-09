@@ -320,6 +320,14 @@ window.SULYAP_PHOTOS = {
 window.SULYAP_POOLS = {"law": ["gavel", "courtroom", "flag1", "justice", "bldg1", "gavel2", "museumflag", "flag2", "postoffice"], "civic": ["museumflag", "bldg1", "p_civic", "flag1", "bldg2", "museum", "bldg3", "postoffice", "gate", "flag2"], "city": ["skyline", "p_cebu", "araneta", "citynight", "p_city2", "makatinight"], "towers": ["makati", "p_towers", "p_bgc", "makatinight"], "bank": ["peso", "p_bgc", "makati", "p_fintech"], "fintech": ["p_fintech", "peso"], "storm": ["p_storm", "rainsea", "waves", "seafog", "prestorm"], "pump": ["flood1", "p_pump", "flood2"], "coast": ["p_coast1", "p_coast2", "p_coast3"], "court": ["p_sportscourt"], "track": ["p_track"], "farm": ["p_farm"], "river": ["p_river"], "quake": ["p_quake"], "film": ["p_film"], "pines": ["p_pines"], "clinic": ["p_clinic"], "komiks": ["p_komiks"]};
 // Every story gets its OWN photo: oldest stories choose first, so a photo never moves once given.
 // Each group lists the hand-picked Unsplash/Pexels photos first, then the Commons ones (photos-commons.js).
+// Each photo in a few widths, so phones and small cards download a small file.
+const srcsetOf = (u) => {
+  if (/^photos\/subj\/.+\.webp$/.test(u)) return `${u.replace(/\.webp$/, "-640.webp")} 640w, ${u} 1200w`;
+  if (/upload\.wikimedia\.org\/.+\/\d+px-/.test(u)) return [500, 960, 1280].map((w) => `${u.replace(/\/\d+px-/, `/${w}px-`)} ${w}w`).join(", ");
+  if (/images\.unsplash\.com/.test(u) && /[?&]w=\d+/.test(u))
+    return [480, 800, 1200].map((w) => `${u.replace(/([?&])w=\d+/, `$1w=${w}`).replace(/([?&])h=\d+/, `$1h=${Math.round((w * 2) / 3)}`)} ${w}w`).join(", ");
+  return "";
+};
 window.SULYAP_ASSIGN = (stories) => {
   const C = window.SULYAP_COMMONS || {};
   const all = { ...SULYAP_PHOTOS };
@@ -328,43 +336,52 @@ window.SULYAP_ASSIGN = (stories) => {
     pools[g] = [...(SULYAP_POOLS[g] || [])];
     (C[g] || []).forEach((p, i) => { const k = `c_${g}_${i}`; all[k] = p; pools[g].push(k); });
   }
+  const used = new Map(); // photo key -> times used (stays 0 or 1 while the library lasts)
   // on-topic pools: a story about a person shows that person; otherwise its subject (Senate, lotto, courts...)
   const SJ = window.SULYAP_SUBJECTS || {}, RXS = window.SULYAP_SUBJECT_RX || { people: [], topics: [] };
-  for (const g in SJ) { pools[`s:${g}`] = SJ[g].map((p, i) => { const k = `s_${g}_${i}`; all[k] = p; return k; }); }
+  // crops of one photo are spread out: every photo's first framing, then every photo's second framing...
+  const frameOf = (p) => +((p.src.match(/_(\d+)\.webp$/) || [0, 0])[1]);
+  for (const g in SJ) {
+    const ks = SJ[g].map((p, i) => { const k = `s_${g}_${i}`; all[k] = p; return [k, frameOf(p), i]; });
+    pools[`s:${g}`] = ks.sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
+  }
+  const MAX_SAME = 2; // the same original photo appears at most twice (the home page lists every story)
+  const orig = (k) => all[k].original || all[k].src, origUse = new Map();
+  const ok = (k) => !used.has(k) && (origUse.get(orig(k)) || 0) < MAX_SAME;
   const people = RXS.people.map(([g, r]) => [g, new RegExp(r, "i")]), topics = RXS.topics.map(([g, r]) => [g, new RegExp(r, "i")]);
-  const subjectOf = (t) => {
+  const personOf = (t) => {
     let best = null;
     for (const [g, r] of people) { const m = r.exec(t); if (m && (!best || m.index < best[1])) best = [g, m.index]; }
-    if (best) return best[0];
-    for (const [g, r] of topics) if (r.test(t)) return g;
-    return null;
+    return best && best[0];
   };
-  const used = new Map(); // photo key -> times used (stays 0 or 1 while the library lasts)
+  const topicOf = (t) => { for (const [g, r] of topics) if (r.test(t)) return g; return null; };
   const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
   const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
     bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
   const pick = (s) => {
-    const sub = subjectOf(s.title || "");
-    const sp = sub && pools[`s:${sub}`];
-    if (sp && sp.length) {
-      const free = sp.find((p) => !used.has(p));
+    // the person first; once their photos have each been used twice, the place or subject of the news
+    // (a trial story falls back to the Senate, a lotto story to an outlet...) so no photo repeats
+    const t = s.title || "";
+    for (const sub of [personOf(t), topicOf(t)]) {
+      const free = sub && (pools[`s:${sub}`] || []).find(ok);
       if (free) return free;
-      if (sub.startsWith("p_")) return [...sp].sort((a, b) => used.get(a) - used.get(b))[0]; // keep showing the person
     }
     const k = keyOf(s);
     for (const g of [k, ...(near[k] || []), "city", "civic"]) {
-      const free = (pools[g] || []).find((p) => !used.has(p));
+      const free = (pools[g] || []).find(ok);
       if (free) return free;
     }
     // library exhausted: reuse the least-used photo of the story's own group
     return [...(pools[k] || pools.civic)].sort((a, b) => used.get(a) - used.get(b))[0];
   };
   const out = {};
-  for (const s of [...stories].sort((a, b) => b.mins - a.mins || a.id - b.id)) {
+  // newest first: the stories readers see first get first pick of the on-topic photos
+  for (const s of [...stories].sort((a, b) => a.mins - b.mins || b.id - a.id)) {
     const key = pick(s);
     used.set(key, (used.get(key) || 0) + 1);
+    origUse.set(orig(key), (origUse.get(orig(key)) || 0) + 1);
     const p = all[key];
-    out[s.id] = { ...p, key, url: p.src, credit: `${p.by} / ${p.site}` };
+    out[s.id] = { ...p, key, url: p.src, srcset: srcsetOf(p.src), credit: `${p.by} / ${p.site}` };
   }
   return out;
 };

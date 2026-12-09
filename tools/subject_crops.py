@@ -25,7 +25,9 @@ def face_crops(im, n):
     det = cv2.FaceDetectorYN.create(YUNET, "", (im.width, im.height), 0.8)
     _, faces = det.detect(bgr)
     if faces is None or not len(faces): return []
-    fx, fy, fw, fh = [float(v) for v in max(faces, key=lambda f: f[2] * f[3])[:4]]
+    faces = sorted(faces, key=lambda f: -f[2] * f[3])
+    if len(faces) > 1 and faces[1][2] > .6 * faces[0][2]: return []  # two people of similar size: can't tell who is who
+    fx, fy, fw, fh = [float(v) for v in faces[0][:4]]
     if fw < im.width / 30: return []  # only a face in the crowd
     W, H = im.size; out = []
     for k, dx in FACE_FRAMES[:n]:
@@ -75,7 +77,7 @@ def main(titles):
     for g, items in src.items():
         if not need[g]: continue
         if g.startswith("p_"):
-            items = items[:max(3, math.ceil(need[g] * 1.5 / 2))]  # a few portraits per person is plenty
+            items = items[:max(3, math.ceil(need[g] * 1.5 / 2))] if g != "p_sara" else items  # a few portraits per person is plenty
         n = min(len(FRAMES), max(2, math.ceil(need[g] * 1.5 / max(len(items), 1))))  # 50% headroom for new stories
         pools[g] = []
         for i, it in enumerate(items):
