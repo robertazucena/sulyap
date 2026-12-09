@@ -6,3 +6,32 @@
 .credits img{width:96px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:#0001}
 .credits b{display:block;font-size:15px}.credits small{display:block;margin-top:3px;font-size:13px;color:var(--muted)}
 .credits a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- controls: one 6px radius + smooth, consistent micro-interactions ----------
+   Every button and tab shares --r-ctl. Hover/press timing is shared too. The print skin keeps
+   its square newspaper look (its [data-skin=print] rules are more specific and still win). */
+:root{--r-ctl:6px;--ease-ui:cubic-bezier(.2,.8,.2,1);--t-ui:.2s}
+.btn,.iconbtn,.search,.act,.tabs a,.tabs button,.outlets a,.rbtn,.rail-ctl .rbtn,.v-close,.v-nav,
+.tabbar a,.tabbar button,nav.main a,nav.main a[aria-current=page],.nav-ink,.storm-cta a,.sq{border-radius:var(--r-ctl)}
+.btn,.iconbtn,.act,.tabs a,.tabs button,.outlets a,.rbtn,.rail-ctl .rbtn,.v-close,.v-nav,.tabbar a,.tabbar button,
+button.search,.search,.storm-cta a,.now-card,.sq,.more,footer a,.rg a{
+  transition:background-color var(--t-ui) var(--ease-ui),border-color var(--t-ui) var(--ease-ui),color var(--t-ui) var(--ease-ui),
+    box-shadow var(--t-ui) var(--ease-ui),filter var(--t-ui) var(--ease-ui),transform .16s var(--ease-ui)}
+nav.main a{transition:color .25s var(--ease-ui),background-color var(--t-ui) var(--ease-ui)}
+/* hover only where a pointer can hover (no sticky hovers after a tap on phones) */
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{filter:brightness(1.1)}
+  .iconbtn:hover{filter:brightness(.94)}
+  .tabs a:hover:not([aria-selected=true]),.tabs button:hover:not([aria-selected=true]){border-color:var(--ink)}
+  .tabbar a:hover,.tabbar button:hover{color:var(--ink)}
+  .v-close:hover{background:#ffffff38}
+}
+/* press feedback: a short, small dip */
+.btn:active,.iconbtn:active,.act:active,.tabs a:active,.tabs button:active,.outlets a:active,.rbtn:active,
+.v-close:active,.v-nav:active,.storm-cta a:active,.tabbar a:active,.tabbar button:active{transform:scale(.97)}
+.rail-ctl .rbtn:active{transform:scale(.95)}
+/* footer briefing sign-up: same control language */
+.subbar button,.subbar input{border-radius:var(--r-ctl)}
+.subbar button{transition:background-color var(--t-ui) var(--ease-ui),filter var(--t-ui) var(--ease-ui),transform .16s var(--ease-ui)}
+@media (hover:hover) and (pointer:fine){.subbar button:hover{filter:brightness(1.35)}}
+.subbar button:active{transform:scale(.97)}

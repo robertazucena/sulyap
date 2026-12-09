@@ -184,6 +184,10 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
   .ed.title{font-size:27px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* controls: same 6px radius + smooth hover/press as the public site */
+.btn,.pick{border-radius:6px;transition:background-color .2s cubic-bezier(.2,.8,.2,1),border-color .2s cubic-bezier(.2,.8,.2,1),color .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1),filter .2s cubic-bezier(.2,.8,.2,1),transform .16s cubic-bezier(.2,.8,.2,1)}
+.btn:active:not(:disabled),.pick:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.btn,.pick{transition:none}}
 </style>
 </head>
 <body>
