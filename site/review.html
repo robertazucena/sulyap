@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sulyap Newsroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4efe3; --card:#fbf8f1; --white:#fffdf8; --ink:#16140f; --ink-2:#3a352c; --muted:#675f50; --faint:#756c58;
+  --rule:#ddd3bd; --rule-2:#c9bfa8; --red:#b3261e; --red-ink:#fff; --green:#1f6b3a; --green-bg:#e3eedc;
+  --amber:#f3e3b0; --amber-line:#dcc074;
+  --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif; --serif:"Newsreader",Georgia,serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:400 14.5px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px}
+::selection{background:#f1d6a0;color:var(--ink)}
+textarea,input{caret-color:var(--red)}
+*{scrollbar-width:thin;scrollbar-color:var(--rule-2) transparent}
+.count,.run,time,.checked,.limit{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- top bar ---------- */
+.bar{height:58px;display:flex;align-items:center;gap:22px;padding:0 20px;border-bottom:1px solid var(--rule);background:var(--paper);position:relative;z-index:3}
+.brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.brand b{font-weight:800;font-stretch:118%;letter-spacing:.05em;font-size:17px}
+.brand span{font:italic 400 17px var(--serif);color:var(--muted)}
+.tabs{display:flex;gap:2px;height:100%}
+.tab{position:relative;border:0;background:none;padding:0 12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;background:var(--ink);border-radius:3px 3px 0 0}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--rule);color:var(--ink-2);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.tab[data-s=review] .count:not(:empty){background:var(--red);color:#fff}
+.count:empty{display:none}
+.bar .sp{flex:1}
+.run{font-size:13px;color:var(--muted);white-space:nowrap}
+.run b{color:var(--ink);font-weight:600}
+.me{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--rule)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-weight:700;font-size:12px}
+.link{border:0;background:none;padding:4px 2px;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--ink)}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule-2);background:var(--white);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13.5px;transition:border-color .15s,background .15s,transform .08s}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff;padding:10px 20px;font-size:14.5px}
+.btn.red:hover{background:#9a1f18}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.quiet:hover{color:var(--red);border-color:transparent}
+.btn svg{width:16px;height:16px}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- sign in ---------- */
+.signin{min-height:calc(100vh - 58px);display:grid;place-items:center;padding:24px}
+.signin form{width:min(400px,100%)}
+.signin h1{font:500 40px/1.05 var(--serif);letter-spacing:-.01em;margin:0 0 10px}
+.signin p{color:var(--muted);margin:0 0 28px;font-size:15px}
+.field{display:block;margin-bottom:16px}
+.field span{display:block;font-weight:600;font-size:13px;margin-bottom:6px}
+.field input{width:100%;background:var(--white);border:1px solid var(--rule-2);border-radius:8px;padding:11px 12px}
+.field input:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(22,20,15,.08)}
+.err{color:var(--red);font-size:13.5px;min-height:20px;margin:-4px 0 12px}
+
+/* ---------- desk layout ---------- */
+.desk{display:grid;grid-template-columns:330px minmax(0,1fr) 340px;height:calc(100vh - 58px)}
+.desk.inbox{grid-template-columns:330px minmax(0,1fr)}
+.desk.inbox .rail{display:none}
+.queue,.rail{overflow:auto;background:var(--paper)}
+.queue{border-right:1px solid var(--rule)}
+.rail{border-left:1px solid var(--rule);padding:22px 20px 40px}
+.qhead{padding:18px 18px 10px;position:sticky;top:0;background:var(--paper);z-index:1}
+.qhead h2{margin:0;font:500 22px/1.2 var(--serif)}
+.qhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.qlist{list-style:none;margin:0;padding:4px 10px 24px}
+.q{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:12px 12px 12px 14px;margin-bottom:4px;position:relative;transition:background .15s,border-color .15s,opacity .3s var(--ease),transform .3s var(--ease)}
+.q:hover{background:var(--card)}
+.q[aria-current=true]{background:var(--white);border-color:var(--ink);box-shadow:0 1px 2px rgba(22,20,15,.06),0 6px 16px -8px rgba(22,20,15,.18)}
+.q h3{margin:0 0 8px;font:500 16px/1.3 var(--serif);color:var(--ink)}
+.q .row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.q .flag{margin-left:auto;background:var(--amber);border-radius:5px;padding:1px 7px;color:#5a4a12;font-weight:600}
+.q.leaving{opacity:0;transform:translateX(-16px)}
+.dots{display:flex}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--paper);margin-left:-5px;display:grid;place-items:center;font:700 8px/1 var(--sans);color:#fff;font-style:normal}
+.dots i:first-child{margin-left:0}
+.q[aria-current=true] .dots i{border-color:var(--white)}
+.qempty{margin:30px 18px;padding:22px;border:1px dashed var(--rule-2);border-radius:12px;color:var(--muted)}
+.qempty b{display:block;font:500 19px/1.3 var(--serif);color:var(--ink);margin-bottom:6px}
+
+/* ---------- story editor ---------- */
+.page{overflow:auto;background:var(--white);position:relative}
+.sheet{max-width:720px;margin:0 auto;padding:34px 48px 140px}
+.sheet>.meta+.ed.title{margin-top:4px}
+.byline{font-size:13px;color:var(--muted);margin-bottom:18px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pick{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:999px;padding:4px 10px 4px 12px;font-size:13px;background:var(--card)}
+.pick:hover{border-color:var(--rule-2)}
+.pick small{color:var(--muted)}
+.pick select,.pick input{border:0;background:transparent;font-weight:600;padding:0;appearance:none;-webkit-appearance:none;outline:none}
+.pick input{width:9ch}
+.pick svg{width:12px;height:12px;color:var(--muted)}
+.ed{display:block;width:100%;border:0;background:transparent;resize:none;overflow:hidden;padding:6px 10px;margin:0 -10px;border-radius:8px;transition:background .15s,box-shadow .15s}
+.ed:hover{background:#faf6ec}
+.ed:focus{outline:none;background:#faf6ec;box-shadow:inset 0 0 0 1px var(--rule-2)}
+.ed.title{font:600 34px/1.14 var(--serif);letter-spacing:-.012em}
+.ed.dek{font:italic 400 20px/1.45 var(--serif);color:var(--ink-2);margin-top:6px}
+.ed.brief{font:400 18px/1.7 var(--serif);margin-top:18px}
+.ed.facts{font:400 15.5px/1.75 var(--sans)}
+.limit{font-size:12.5px;color:var(--faint);text-align:right;height:18px}
+.limit.over{color:var(--red);font-weight:600}
+.facts-box{margin-top:26px;border-top:2px solid var(--ink);padding-top:12px}
+.facts-box h4{margin:0 0 4px;font:600 15px var(--sans)}
+.hint{font-size:12.5px;color:var(--faint);margin:2px 0 0}
+
+/* sticky action bar */
+.actions{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 48px;background:rgba(255,253,248,.94);backdrop-filter:blur(6px);border-top:1px solid var(--rule)}
+.actions .sp{flex:1}
+.checked{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.checked.all{color:var(--green);font-weight:600}
+.keys{font-size:12px;color:var(--faint)}
+kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--card);color:var(--ink-2)}
+.state{font-size:13px;color:var(--muted)}
+
+/* ---------- sources rail ---------- */
+.rail h2{margin:0 0 4px;font:500 19px/1.2 var(--serif)}
+.rail .sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.rail .origin{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--ink-2)}
+.meter{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .4s var(--ease)}
+.slip{display:block;text-decoration:none;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px 14px 12px 14px;margin-bottom:10px;position:relative;transition:border-color .15s,background .15s}
+.slip:hover{border-color:var(--ink);background:var(--white)}
+.slip .who{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.slip .who i{width:10px;height:10px;border-radius:50%}
+.slip .who time{margin-left:auto;font-weight:400;color:var(--muted)}
+.slip .hl{font:500 15px/1.35 var(--serif)}
+.slip .sum{font-size:13px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.slip .tick{position:absolute;right:-7px;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;display:none;place-items:center}
+.slip .tick svg{width:12px;height:12px}
+.slip.seen .tick{display:grid}
+.slip.seen{border-color:#b9d3b0}
+.notes{background:var(--amber);border:1px solid var(--amber-line);border-radius:10px;padding:14px 16px;margin:22px 0 0}
+.notes h3{margin:0 0 6px;font:600 14px var(--sans);display:flex;align-items:center;gap:8px}
+.notes p{margin:0;font-size:13.5px;line-height:1.55;color:#3d3209}
+.blank{display:grid;place-items:center;height:100%;color:var(--muted);text-align:center;padding:40px}
+.blank b{display:block;font:500 24px/1.25 var(--serif);color:var(--ink);margin-bottom:8px}
+
+/* inbox message */
+.msg{font:400 19px/1.65 var(--serif);white-space:pre-wrap;margin:8px 0 22px}
+.tag{display:inline-block;background:var(--card);border:1px solid var(--rule);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;margin-right:6px}
+.tag.open{background:var(--red);border-color:var(--red);color:#fff}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s var(--ease);pointer-events:none;z-index:9;display:flex;gap:14px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:none;color:#f2c94c;font-weight:700;padding:0}
+
+@media (max-width:1180px){
+  .desk{grid-template-columns:300px minmax(0,1fr)}
+  .rail{grid-column:2;border-left:0;border-top:1px solid var(--rule)}
+  .desk{grid-template-rows:1fr auto;overflow:auto}
+  .page{grid-row:1}
+  .queue{grid-row:1 / span 2}
+}
+@media (max-width:760px){
+  .bar{gap:10px;padding:0 12px;overflow-x:auto}
+  .run,.brand span{display:none}
+  .desk,.desk.inbox{display:block;height:auto}
+  .queue{border-right:0;border-bottom:1px solid var(--rule);max-height:42vh}
+  .sheet{padding:24px 18px 120px}
+  .actions{padding:12px 18px;flex-wrap:wrap}
+  .keys{display:none}
+  .ed.title{font-size:27px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand"><b>SULYAP</b><span>Newsroom</span></div>
+  <nav class="tabs hidden" id="tabs" role="tablist" aria-label="Story lists">
+    <button class="tab" role="tab" data-s="review" aria-selected="true">To review <span class="count" id="c-review"></span></button>
+    <button class="tab" role="tab" data-s="published" aria-selected="false">Published <span class="count" id="c-published"></span></button>
+    <button class="tab" role="tab" data-s="rejected" aria-selected="false">Rejected <span class="count" id="c-rejected"></span></button>
+    <button class="tab" role="tab" data-s="inbox" aria-selected="false">Inbox <span class="count" id="c-inbox"></span></button>
+  </nav>
+  <div class="sp"></div>
+  <span class="run hidden" id="run"></span>
+  <button class="btn hidden" id="draftNow" title="Collect the feeds and draft new stories now">Draft now</button>
+  <div class="me hidden" id="me"><span class="avatar" id="avatar" aria-hidden="true"></span><button class="link" id="signOut">Sign out</button></div>
+</header>
+
+<section class="signin hidden" id="signin">
+  <form id="login" novalidate>
+    <h1>Good to see you.</h1>
+    <p>Sign in to review today's drafts before they go live.</p>
+    <label class="field"><span>Email</span><input id="em" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn dark" style="width:100%;justify-content:center;padding:11px" type="submit">Sign in</button>
+  </form>
+</section>
+
+<div class="desk hidden" id="desk">
+  <aside class="queue" aria-label="Stories">
+    <div class="qhead"><h2 id="qtitle">To review</h2><p id="qsub"></p></div>
+    <ul class="qlist" id="list"></ul>
+  </aside>
+  <main class="page" id="page"></main>
+  <aside class="rail" id="rail" aria-label="Source reports"></aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastUndo" class="hidden">Undo</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
+const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser
+const sb = supabase.createClient(URL_, KEY);
+
+const TOPICS = { nation: "Nation", business: "Business", regions: "Regions", weather: "Weather", sports: "Sports", ent: "Culture" };
+const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"];
+const SCENES = { bank: "Bank", city: "City", civic: "Government", clinic: "Health", coast: "Coast", court: "Court", farm: "Farm", film: "Film",
+  fintech: "Fintech", komiks: "Komiks", pines: "Highlands", pump: "Fuel and prices", quake: "Earthquake", river: "River", storm: "Storm", towers: "Skyline", track: "Sports" };
+const OUTLET = { "Philippine Daily Inquirer": "#1b3a6b", "Rappler": "#c2410c", "GMA News": "#1d4ed8", "Philstar": "#b91c1c", "Manila Bulletin": "#0f5132",
+  "The Manila Times": "#3f3f46", "BusinessWorld": "#7c2d12", "SunStar": "#a16207", "Cebu Daily News": "#0e7490", "Panay News": "#6d28d9", "MindaNews": "#15803d" };
+const KINDS = { tip: "Tip", correction: "Correction", feedback: "Feedback", source: "Source suggestion", contact: "Message" };
+const LISTS = {
+  review: ["To review", "Check each draft against its sources, then publish or reject it."],
+  published: ["Published", "Live on Sulyap now. Take a story down to move it back to review."],
+  rejected: ["Rejected", "Drafts that will not run. Move one back if you change your mind."],
+  inbox: ["Inbox", ""],
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ini = (n) => n.split(" ").filter((w) => /[A-Z]/.test(w[0])).slice(0, 2).map((w) => w[0]).join("");
+const ago = (iso) => { if (!iso) return ""; const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} hr ago` : m < 2880 ? "yesterday" : `${Math.floor(m / 1440)} days ago`; };
+const clock = (d) => d.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+const ICON = {
+  tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  flag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>',
+};
+
+let me = null, status = "review", items = [], current = null, dirty = false;
+
+/* ---------------- toast with optional undo ---------------- */
+function toast(text, undo) {
+  $("#toastText").textContent = text;
+  const u = $("#toastUndo"); u.classList.toggle("hidden", !undo); u.onclick = () => { hideToast(); undo(); };
+  $("#toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(hideToast, undo ? 6000 : 2600);
+}
+const hideToast = () => $("#toast").classList.remove("on");
+
+/* ---------------- sign in ---------------- */
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showSignin();
+  me = data.session.user;
+  const { data: ed } = await sb.from("editors").select("name").eq("user_id", me.id).maybeSingle();
+  if (!ed) { await sb.auth.signOut(); return showSignin("This account is not on the editor list. Ask the Sulyap admin to add you."); }
+  $("#avatar").textContent = ini(ed.name) || "E"; $("#avatar").title = ed.name;
+  ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.remove("hidden"));
+  $("#signin").classList.add("hidden");
+  nextRun(); setInterval(nextRun, 60000);
+  await counts(); await load();
+}
+function showSignin(msg = "") {
+  ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.add("hidden"));
+  $("#signin").classList.remove("hidden"); $("#loginErr").textContent = msg; $("#em").focus();
+}
+$("#login").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#loginErr").textContent = "";
+  const email = $("#em").value.trim(), pw = $("#pw").value;
+  if (!email || !pw) return ($("#loginErr").textContent = "Enter your email and password.");
+  const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+  if (error) return ($("#loginErr").textContent = "That email and password don't match an editor account.");
+  $("#pw").value = ""; boot();
+});
+$("#signOut").onclick = async () => { if (dirty) await save(true); await sb.auth.signOut(); showSignin(); };
+
+/* the newsroom job runs every 2 hours on the hour (UTC), i.e. every even hour in Manila too */
+function nextRun() {
+  const d = new Date(); d.setUTCMinutes(0, 0, 0); d.setUTCHours(d.getUTCHours() + (d.getUTCHours() % 2 ? 1 : 2));
+  $("#run").innerHTML = `Next drafts at <b>${clock(d)}</b>`;
+}
+
+/* ---------------- lists ---------------- */
+async function counts() {
+  const q = (s) => sb.from("stories").select("id", { count: "exact", head: true }).eq("status", s);
+  const [r, p, j, m] = await Promise.all([q("review"), q("published"), q("rejected"),
+    sb.from("messages").select("id", { count: "exact", head: true }).eq("handled", false)]);
+  $("#c-review").textContent = r.count || ""; $("#c-published").textContent = p.count || "";
+  $("#c-rejected").textContent = j.count || ""; $("#c-inbox").textContent = m.count || "";
+}
+
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = async () => {
+  if (dirty) await save(true);
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+  status = t.dataset.s; load();
+}));
+
+async function load(selectId) {
+  $("#desk").classList.toggle("inbox", status === "inbox");
+  $("#qtitle").textContent = LISTS[status][0]; $("#qsub").textContent = LISTS[status][1];
+  if (status === "inbox") return loadInbox(selectId);
+  const order = status === "published" ? "published_at" : "created_at";
+  const { data, error } = await sb.from("stories")
+    .select("id,title,topic,region,created_at,published_at,draft_notes,articles(sources(name))")
+    .eq("status", status).order(order, { ascending: status !== "review" ? false : true }).limit(100);
+  if (error) return toast("Couldn't load the list. Check your connection and switch tabs to retry.");
+  items = data;
+  if (status === "review" && items.length) $("#qsub").textContent = `${items.length} waiting, oldest first. ${LISTS.review[1]}`;
+  $("#list").innerHTML = items.length ? items.map(queueItem).join("") : emptyQueue();
+  const first = selectId && items.find((s) => s.id === selectId) ? selectId : items[0]?.id;
+  if (first) open(first); else blank();
+}
+
+function queueItem(s) {
+  const outs = [...new Set(s.articles.map((a) => a.sources?.name).filter(Boolean))];
+  const when = status === "published" ? `Published ${ago(s.published_at)}` : ago(s.created_at);
+  return `<li><button class="q" data-id="${s.id}" aria-current="false">
+    <h3>${esc(s.title)}</h3>
+    <div class="row"><span class="dots" aria-label="${outs.length} outlets">${outs.slice(0, 4).map((o) => `<i style="background:${OUTLET[o] || "#475569"}" title="${esc(o)}">${ini(o)}</i>`).join("")}</span>
+    <span>${TOPICS[s.topic] || s.topic}, ${when}</span>${status === "review" && s.draft_notes ? '<span class="flag">Check</span>' : ""}</div></button></li>`;
+}
+function emptyQueue() {
+  if (status === "review") return `<li class="qempty"><b>You're all caught up.</b>New drafts arrive every 2 hours. Press <strong>Draft now</strong> if something big is breaking.</li>`;
+  return `<li class="qempty"><b>Nothing here yet.</b>${status === "published" ? "Stories you publish will appear here." : "Drafts you reject will appear here."}</li>`;
+}
+function blank() {
+  current = null;
+  $("#page").innerHTML = `<div class="blank"><div><b>${status === "review" ? "Nothing to review" : "Nothing selected"}</b>${status === "review" ? "Take a break. The desk will fill up again soon." : ""}</div></div>`;
+  $("#rail").innerHTML = "";
+}
+
+$("#list").addEventListener("click", async (e) => {
+  const b = e.target.closest(".q"); if (!b) return;
+  if (b.dataset.mid) return openMsg(+b.dataset.mid);
+  if (dirty) await save(true);
+  open(+b.dataset.id);
+});
+
+/* ---------------- story editor ---------------- */
+const seenKey = (id) => "sulyap-seen-" + id;
+const seenSet = (id) => new Set(JSON.parse(localStorage.getItem(seenKey(id)) || "[]"));
+
+async function open(id) {
+  document.querySelectorAll(".q").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.id === id)));
+  const { data: s, error } = await sb.from("stories").select("*,articles(id,title,url,summary,published_at,sources(name))").eq("id", id).single();
+  if (error) return toast("Couldn't open that story. Try again.");
+  current = s; dirty = false;
+  const arts = [...s.articles].sort((a, b) => Date.parse(a.published_at || 0) - Date.parse(b.published_at || 0));
+  const sel = (name, list, v) => `<select id="f-${name}" aria-label="${name}">${Object.entries(list).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  const byline = s.status === "published" ? `Published ${ago(s.published_at)}` : s.status === "rejected" ? `Rejected ${ago(s.reviewed_at)}` : `Drafted by ${s.drafted_by === "claude" ? "Claude" : "an editor"} ${ago(s.created_at)}, from ${arts.length} reports`;
+
+  $("#page").innerHTML = `<div class="sheet">
+    <div class="meta">
+      <label class="pick"><small>Section</small>${sel("topic", TOPICS, s.topic)}${ICON.down}</label>
+      <label class="pick"><small>Region</small>${sel("region", Object.fromEntries(REGIONS.map((r) => [r, r])), s.region)}${ICON.down}</label>
+      <label class="pick"><small>Place</small><input id="f-place" value="${esc(s.place || "")}" placeholder="Anywhere"></label>
+      <label class="pick"><small>Art</small>${sel("scene", SCENES, s.scene)}${ICON.down}</label>
+    </div>
+    <label class="sr" for="f-title">Title</label><textarea class="ed title" id="f-title" rows="1">${esc(s.title)}</textarea>
+    <div class="limit" id="limit"></div>
+    <label class="sr" for="f-dek">Dek</label><textarea class="ed dek" id="f-dek" rows="1" placeholder="One sentence on why this matters">${esc(s.dek || "")}</textarea>
+    <label class="sr" for="f-brief">Brief</label><textarea class="ed brief" id="f-brief" rows="6">${esc((s.brief || []).join("\n\n"))}</textarea>
+    <p class="hint">Leave a blank line between paragraphs.</p>
+    <div class="facts-box"><h4>Key facts</h4><label class="sr" for="f-facts">Key facts</label>
+      <textarea class="ed facts" id="f-facts" rows="3" placeholder="One fact per line">${esc((s.facts || []).join("\n"))}</textarea></div>
+  </div>
+  <div class="actions">${actionsFor(s)}</div>`;
+
+  const seen = seenSet(s.id);
+  $("#rail").innerHTML = `<p class="origin">${byline}.</p><h2>Sources</h2><p class="sub">Open each report to check the brief against it.</p>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    ${arts.map((a) => `<a class="slip${seen.has(a.id) ? " seen" : ""}" data-aid="${a.id}" href="${esc(a.url)}" target="_blank" rel="noopener">
+      <span class="tick" aria-hidden="true">${ICON.tick}</span>
+      <div class="who"><i style="background:${OUTLET[a.sources?.name] || "#475569"}"></i>${esc(a.sources?.name)}<time>${ago(a.published_at)}</time></div>
+      <div class="hl">${esc(a.title)}</div>${a.summary ? `<div class="sum">${esc(a.summary)}</div>` : ""}</a>`).join("")}
+    ${s.draft_notes ? `<div class="notes"><h3>${ICON.flag}Claude flagged these</h3><p>${esc(s.draft_notes)}</p></div>` : ""}`;
+
+  $("#page").scrollTop = 0; $("#rail").scrollTop = 0;
+  document.querySelectorAll(".ed").forEach((t) => { grow(t); t.addEventListener("input", () => { grow(t); touched(); }); });
+  document.querySelectorAll(".pick select,.pick input").forEach((el) => el.addEventListener("input", touched));
+  $("#f-title").addEventListener("input", limit); limit(); checked();
+  wireActions(s);
+}
+
+function actionsFor(s) {
+  const keys = '<span class="keys"><kbd>J</kbd> <kbd>K</kbd> move &nbsp; <kbd>⌘S</kbd> save &nbsp; <kbd>⌘↵</kbd> publish</span>';
+  if (s.status === "review") return `<button class="btn red" id="publish">Publish</button><span class="checked" id="checked"></span><span class="sp"></span>${keys}<span class="state" id="state"></span><button class="btn" id="save">Save</button><button class="btn quiet" id="reject">Reject</button>`;
+  if (s.status === "published") return `<button class="btn" id="save">Save changes</button><span class="state" id="state"></span><span class="sp"></span><button class="btn quiet" id="unpublish">Take down</button>`;
+  return `<button class="btn" id="restore">Move back to review</button><span class="state" id="state"></span><span class="sp"></span>`;
+}
+function wireActions(s) {
+  const on = (id, fn) => $(id) && ($(id).onclick = fn);
+  on("#save", () => save());
+  on("#publish", () => decide("published"));
+  on("#reject", () => decide("rejected"));
+  on("#unpublish", () => decide("review", "Taken down. It's back in To review."));
+  on("#restore", () => decide("review", "Moved back to To review."));
+}
+
+const grow = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+function touched() { dirty = true; $("#state").textContent = "Unsaved changes"; }
+function limit() {
+  const n = $("#f-title").value.trim().length, el = $("#limit");
+  el.textContent = n > 70 ? `${n} of 90 characters` : ""; el.classList.toggle("over", n > 90);
+}
+function checked() {
+  if (!current) return;
+  const total = current.articles.length, n = current.articles.filter((a) => seenSet(current.id).has(a.id)).length;
+  $("#meter") && ($("#meter").style.width = total ? (100 * n / total) + "%" : "0");
+  const c = $("#checked"); if (!c) return;
+  c.classList.toggle("all", n === total && total > 0);
+  c.innerHTML = n === total && total > 0 ? `${ICON.tick.replace("<svg", '<svg width="15" height="15"')} All ${total} sources checked` : `${n} of ${total} sources checked`;
+}
+$("#rail").addEventListener("click", (e) => {
+  const a = e.target.closest(".slip"); if (!a || !current) return;
+  const s = seenSet(current.id); s.add(+a.dataset.aid); localStorage.setItem(seenKey(current.id), JSON.stringify([...s]));
+  a.classList.add("seen"); checked();
+});
+
+function fields() {
+  const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+  return {
+    title: $("#f-title").value.replace(/\s+/g, " ").trim(), dek: $("#f-dek").value.replace(/\s+/g, " ").trim(),
+    brief: $("#f-brief").value.split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean),
+    facts: lines($("#f-facts").value), topic: $("#f-topic").value, region: $("#f-region").value,
+    place: $("#f-place").value.trim() || null, scene: $("#f-scene").value,
+  };
+}
+function valid(f, publishing) {
+  if (!f.title) return "Add a title first.";
+  if (!f.brief.length) return "Write at least one paragraph in the brief.";
+  if (publishing && f.title.length > 90) return "Shorten the title to 90 characters, then publish.";
+  return "";
+}
+
+async function save(quiet = false) {
+  if (!current || !dirty) return true;
+  const f = fields(), bad = valid(f, false);
+  if (bad) { if (!quiet) toast(bad); return false; }
+  const { error } = await sb.from("stories").update(f).eq("id", current.id);
+  if (error) { toast("Couldn't save: " + error.message); return false; }
+  dirty = false; $("#state") && ($("#state").textContent = "Saved");
+  const li = document.querySelector(`.q[data-id="${current.id}"] h3`); if (li) li.textContent = f.title;
+  if (quiet) toast("Your changes were saved."); return true;
+}
+
+async function decide(to, msg) {
+  const f = fields(), bad = valid(f, to === "published");
+  if (bad) return toast(bad);
+  const from = current.status, id = current.id;
+  const extra = to === "published" || to === "rejected" ? { reviewed_by: me.id, reviewed_at: new Date().toISOString() } : {};
+  if (to === "review" && from === "published") extra.published_at = null;
+  document.querySelectorAll(".actions .btn").forEach((b) => (b.disabled = true));
+  const { error } = await sb.from("stories").update({ ...f, status: to, ...extra }).eq("id", id);
+  document.querySelectorAll(".actions .btn").forEach((b) => (b.disabled = false));
+  if (error) return toast("Couldn't update the story: " + error.message);
+  dirty = false;
+  const li = document.querySelector(`.q[data-id="${id}"]`);
+  const idx = items.findIndex((s) => s.id === id), next = items[idx + 1]?.id ?? items[idx - 1]?.id;
+  if (li) { li.classList.add("leaving"); await new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280)); }
+  const undo = async () => {
+    const back = { status: from };
+    if (to === "published") back.published_at = null;
+    await sb.from("stories").update(back).eq("id", id); await counts(); await load(id); toast("Undone.");
+  };
+  toast(msg || (to === "published" ? "Published. It's live on Sulyap now." : "Rejected."), msg ? null : undo);
+  await counts(); await load(next);
+}
+
+/* keyboard: J/K move, Cmd/Ctrl+S save, Cmd/Ctrl+Enter publish */
+document.addEventListener("keydown", async (e) => {
+  if ($("#desk").classList.contains("hidden")) return;
+  const mod = e.metaKey || e.ctrlKey, typing = /textarea|input|select/i.test(document.activeElement.tagName);
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
+  if (mod && e.key === "Enter" && $("#publish")) { e.preventDefault(); decide("published"); return; }
+  if (typing || mod || !current || status === "inbox") return;
+  if (e.key === "j" || e.key === "k") {
+    const idx = items.findIndex((s) => s.id === current.id), to = items[idx + (e.key === "j" ? 1 : -1)];
+    if (to) { if (dirty) await save(true); open(to.id); document.querySelector(`.q[data-id="${to.id}"]`)?.scrollIntoView({ block: "nearest" }); }
+  }
+});
+
+/* ---------------- inbox ---------------- */
+let messages = [];
+async function loadInbox(selectId) {
+  const [{ data, error }, { count: subs }] = await Promise.all([
+    sb.from("messages").select("*,stories(title)").order("handled").order("created_at", { ascending: false }).limit(100),
+    sb.from("subscribers").select("id", { count: "exact", head: true }),
+  ]);
+  if (error) return toast("Couldn't load the inbox.");
+  messages = data;
+  $("#qsub").textContent = `Tips and corrections from readers. ${subs || 0} ${subs === 1 ? "person has" : "people have"} signed up for the morning briefing.`;
+  $("#list").innerHTML = messages.length ? messages.map((m) => `<li><button class="q" data-mid="${m.id}" aria-current="false" style="${m.handled ? "opacity:.6" : ""}">
+      <h3>${esc(m.body.slice(0, 90))}${m.body.length > 90 ? "…" : ""}</h3>
+      <div class="row"><span>${KINDS[m.kind] || m.kind}, ${ago(m.created_at)}</span>${m.handled ? "" : '<span class="flag">Open</span>'}</div></button></li>`).join("")
+    : `<li class="qempty"><b>No messages yet.</b>When readers send a tip or a correction from the site, it lands here.</li>`;
+  const id = selectId ?? messages.find((m) => !m.handled)?.id ?? messages[0]?.id;
+  if (id) openMsg(id); else { current = null; $("#page").innerHTML = '<div class="blank"><div><b>Inbox zero</b>Nothing from readers right now.</div></div>'; }
+}
+function openMsg(id) {
+  const m = messages.find((x) => x.id === id); if (!m) return;
+  current = null;
+  document.querySelectorAll(".q").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.mid === id)));
+  $("#page").innerHTML = `<div class="sheet">
+    ${m.stories ? `<p class="hint" style="font-size:14px">About the story: <b style="color:var(--ink)">${esc(m.stories.title)}</b></p>` : ""}
+    <div class="msg">${esc(m.body)}</div>
+    <p class="byline"><span class="tag${m.handled ? "" : " open"}">${m.handled ? "Handled" : "Open"}</span><span class="tag">${KINDS[m.kind] || m.kind}</span> Received ${ago(m.created_at)}.</p>
+    <p>${m.email ? `Reply to <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '<span class="hint" style="font-size:14px">No email given, so there is no one to reply to.</span>'}</p>
+  </div>
+  <div class="actions"><button class="btn dark" id="handled">${m.handled ? "Reopen" : "Mark as handled"}</button>
+    ${m.story_id ? '<button class="btn" id="toStory">Open the story</button>' : ""}<span class="sp"></span></div>`;
+  $("#handled").onclick = async () => {
+    const { error } = await sb.from("messages").update({ handled: !m.handled }).eq("id", m.id);
+    if (error) return toast("Couldn't update the message.");
+    toast(m.handled ? "Reopened." : "Marked as handled."); await counts(); loadInbox(m.id);
+  };
+  $("#toStory") && ($("#toStory").onclick = async () => {
+    const { data } = await sb.from("stories").select("status").eq("id", m.story_id).single();
+    const tab = document.querySelector(`.tab[data-s="${data?.status || "review"}"]`);
+    document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === tab)));
+    status = tab.dataset.s; load(m.story_id);
+  });
+}
+
+/* ---------------- draft now ---------------- */
+$("#draftNow").onclick = async () => {
+  const b = $("#draftNow"); b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span> Drafting';
+  try {
+    const { data } = await sb.auth.getSession();
+    const res = await fetch(`${URL_}/functions/v1/newsroom`, { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY } });
+    const out = await res.json();
+    if (out.error) throw new Error(out.error.message || out.error);
+    const d = out.draft || {};
+    if (d.skipped) toast(d.skipped === "ran recently" ? "It just ran. Try again in a minute." : `Didn't draft: ${d.skipped}`);
+    else toast(d.new_drafts ? `${d.new_drafts} new draft${d.new_drafts === 1 ? "" : "s"} added to To review.` : "No new stories yet. Everything has been grouped or drafted.");
+    await counts(); if (status === "review") await load(current?.id);
+  } catch (e) { toast("Draft now failed: " + e.message); }
+  b.disabled = false; b.textContent = "Draft now";
+};
+
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("resize", () => document.querySelectorAll(".ed").forEach(grow));
+boot();
+</script>
+</body>
+</html>

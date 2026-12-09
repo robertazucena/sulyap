@@ -1,0 +1,299 @@
+// Sulyap newsroom job (Supabase Edge Function, Deno).
+//   POST /functions/v1/newsroom?step=collect  -> read every active RSS feed, store new items (headline, short summary, link)
+//   POST /functions/v1/newsroom?step=draft    -> free grouping by headline similarity, then one small Claude call per group
+//   POST /functions/v1/newsroom               -> both, in that order
+// Nothing is ever published here: every Claude draft lands with status 'review' for an editor to approve.
+// Secrets: ANTHROPIC_API_KEY (set by the user in Edge Function secrets). SUPABASE_URL and
+// SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
+
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+const MODEL = Deno.env.get("DRAFT_MODEL") ?? "claude-haiku-5-5"; // cheapest; set DRAFT_MODEL to upgrade
+
+// Minimum gap between runs, so a stray or repeated call can't burn feeds or API credit.
+const MIN_GAP_MIN = { collect: 8, draft: 25 } as const;
+const DRAFTS_PER_RUN = 5; // Claude calls per run (one per story group)
+const DRAFTS_PER_DAY = 40; // rolling 24-hour cap
+const MAX_GROUP_ITEMS = 8; // items sent per group
+const ITEM_WINDOW_H = 36; // unassigned items older than this are left alone
+const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached to
+
+const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
+const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"] as const;
+const SCENES = [
+  "bank", "city", "civic", "clinic", "coast", "court", "farm", "film", "fintech",
+  "komiks", "pines", "pump", "quake", "river", "storm", "towers", "track",
+] as const;
+
+// ---------------------------------------------------------------- helpers
+
+let FORCE = false; // true only for a request from a signed-in editor ("Draft now")
+
+async function claimRun(job: keyof typeof MIN_GAP_MIN): Promise<boolean> {
+  const { data } = await db.from("job_runs").select("last_run").eq("job", job).maybeSingle();
+  const gap = FORCE ? 1 : MIN_GAP_MIN[job]; // editors may re-run after 1 minute
+  if (data && Date.now() - new Date(data.last_run).getTime() < gap * 60_000) return false;
+  await db.from("job_runs").upsert({ job, last_run: new Date().toISOString() });
+  return true;
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+function clean(raw = ""): string {
+  return raw
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&(\w+);/g, (m, e) => ENTITIES[e] ?? m)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function tag(xml: string, name: string): string {
+  const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i"));
+  return m ? m[1] : "";
+}
+
+type FeedItem = { url: string; title: string; summary: string; published_at: string | null };
+
+function parseFeed(xml: string): FeedItem[] {
+  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) ?? [];
+  const out: FeedItem[] = [];
+  for (const b of blocks) {
+    const title = clean(tag(b, "title"));
+    let url = clean(tag(b, "link"));
+    if (!url) url = b.match(/<link[^>]*href="([^"]+)"/i)?.[1] ?? "";
+    if (!title || !/^https?:\/\//.test(url)) continue;
+    // Feed summaries only, trimmed: Sulyap never stores article bodies.
+    const summary = clean(tag(b, "description") || tag(b, "summary")).slice(0, 400);
+    const date = clean(tag(b, "pubDate") || tag(b, "published") || tag(b, "updated") || tag(b, "dc:date"));
+    const t = date ? Date.parse(date) : NaN;
+    out.push({ url, title: title.slice(0, 300), summary, published_at: isNaN(t) ? null : new Date(t).toISOString() });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- step 1: collect
+
+async function collect() {
+  if (!(await claimRun("collect"))) return { skipped: "ran recently" };
+  const { data: sources, error } = await db.from("sources").select("id,name,feed_url").eq("active", true);
+  if (error) throw error;
+
+  const results = await Promise.allSettled(
+    sources!.map(async (s) => {
+      const res = await fetch(s.feed_url, {
+        headers: { "user-agent": "SulyapBot/1.0 (news index; links back to publishers)" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = parseFeed(await res.text()).slice(0, 60);
+      const rows = items.map((i) => ({ ...i, source_id: s.id }));
+      const { error: upErr, count } = await db
+        .from("articles")
+        .upsert(rows, { onConflict: "url", ignoreDuplicates: true, count: "exact" });
+      if (upErr) throw upErr;
+      return { source: s, added: count ?? 0 };
+    }),
+  );
+
+  const report: Record<string, string | number> = {};
+  for (let i = 0; i < results.length; i++) {
+    const s = sources![i];
+    const r = results[i];
+    const ok = r.status === "fulfilled";
+    const why = (r as PromiseRejectedResult).reason;
+    report[s.name] = ok ? r.value.added : `error: ${(why instanceof Error ? why.message : JSON.stringify(why)).slice(0, 160)}`;
+    await db
+      .from("sources")
+      .update({ last_fetched_at: new Date().toISOString(), last_error: ok ? null : String(report[s.name]) })
+      .eq("id", s.id);
+  }
+  return report;
+}
+
+// ---------------------------------------------------------------- step 2: group (free) + draft (cheap)
+// 1. Free: new items that clearly match a recent story are attached to it (outlet joins "who covered it").
+// 2. Free: remaining items are grouped by headline similarity across different outlets.
+// 3. Paid, small: one Claude call per group (2+ outlets), capped per run and per day.
+
+const STORY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["same_event", "item_ids", "topic", "region", "place", "scene", "title", "dek", "brief", "facts", "notes"],
+  properties: {
+    same_event: { type: "boolean", description: "true only if at least two items from different outlets report the same specific event" },
+    item_ids: { type: "array", items: { type: "integer" }, description: "ids of the items that report that one event" },
+    topic: { type: "string", enum: [...TOPICS] },
+    region: { type: "string", enum: [...REGIONS] },
+    place: { type: "string", description: "Province or city, or empty string" },
+    scene: { type: "string", enum: [...SCENES] },
+    title: { type: "string" },
+    dek: { type: "string" },
+    brief: { type: "array", items: { type: "string" } },
+    facts: { type: "array", items: { type: "string" } },
+    notes: { type: "string", description: "Flags for the editor: conflicting reports, unclear facts. Empty if none." },
+  },
+} as const;
+
+const SYSTEM = `You are the drafting desk for Sulyap, a Philippine news index. Sulyap shows short original briefs and sends readers to the publishers who reported each story. An editor reviews every draft before it is published.
+
+You receive a group of items (outlet, headline, the feed's short summary) that were matched by similar wording. First decide whether at least two items from different outlets report the same specific event. If not, set same_event to false and leave the other text fields empty. If yes, list only the ids of items about that one event and draft the story:
+- title: plain, factual, sentence case, at most 90 characters, written fresh (never copy an outlet's headline).
+- dek: one sentence on why it matters.
+- brief: 2 or 3 short paragraphs (40-70 words each) in your own words.
+- facts: 2 to 4 short factual bullets taken from the items.
+- notes: tell the editor about anything conflicting, uncertain or missing.
+Rules: use only facts stated in the items; never add outside knowledge, figures or quotes. When outlets disagree, say so in the brief and in notes. Attribute claims ("police said", "according to PAGASA"). Neutral tone, no opinion. Pick the closest topic, region (National for nationwide or Manila-government news) and illustration scene.`;
+
+type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string };
+
+async function draft() {
+  if (!(await claimRun("draft"))) return { skipped: "ran recently" };
+  const now = Date.now();
+  const since = new Date(now - ITEM_WINDOW_H * 3600_000).toISOString();
+  const storySince = new Date(now - OPEN_STORY_WINDOW_H * 3600_000).toISOString();
+
+  // 1. free attach
+  const { data: matches, error: mErr } = await db.rpc("attach_matches", { since, story_since: storySince, min_sim: 0.45 });
+  if (mErr) throw mErr;
+  for (const m of matches ?? []) {
+    await db.from("articles").update({ story_id: m.story_id }).eq("id", m.article_id).is("story_id", null);
+  }
+
+  // 2. free grouping (union-find over similar headline pairs)
+  const { data: pairs, error: pErr } = await db.rpc("candidate_pairs", { since, min_sim: 0.30 });
+  if (pErr) throw pErr;
+  const parent = new Map<number, number>();
+  const find = (x: number): number => {
+    while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x)!)!); x = parent.get(x)!; }
+    return x;
+  };
+  for (const p of pairs ?? []) {
+    for (const id of [p.a_id, p.b_id]) if (!parent.has(id)) parent.set(id, id);
+    parent.set(find(p.a_id), find(p.b_id));
+  }
+  const ids = [...parent.keys()];
+  if (!ids.length) return { attached: matches?.length ?? 0, groups: 0, new_drafts: 0 };
+
+  const { data: rows, error: aErr } = await db
+    .from("articles").select("id,title,summary,source_id,sources(name)").in("id", ids).is("story_id", null);
+  if (aErr) throw aErr;
+  // deno-lint-ignore no-explicit-any
+  const byId = new Map<number, Item>((rows ?? []).map((r: any) => [r.id, { ...r, outlet: r.sources?.name ?? "Unknown" }]));
+  const groupsMap = new Map<number, Item[]>();
+  for (const id of ids) {
+    const it = byId.get(id);
+    if (!it) continue;
+    const root = find(id);
+    groupsMap.set(root, [...(groupsMap.get(root) ?? []), it]);
+  }
+  const outlets = (g: Item[]) => new Set(g.map((i) => i.source_id)).size;
+  let groups = [...groupsMap.values()]
+    .filter((g) => outlets(g) >= 2)
+    .map((g) => g.slice(0, MAX_GROUP_ITEMS))
+    .sort((a, b) => outlets(b) - outlets(a));
+
+  // never pay twice for a group already judged "not one event"
+  const sig = (g: Item[]) => g.map((i) => i.id).sort((a, b) => a - b).join(",");
+  const { data: skipped } = await db.from("skipped_groups").select("sig").in("sig", groups.map(sig));
+  const skippedSet = new Set((skipped ?? []).map((s) => s.sig));
+  groups = groups.filter((g) => !skippedSet.has(sig(g)));
+
+  // 3. budget: per run and per rolling 24 hours
+  const { count: today } = await db
+    .from("stories").select("id", { count: "exact", head: true })
+    .eq("drafted_by", "claude").gte("created_at", new Date(now - 86_400_000).toISOString());
+  const budget = Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return { groups: groups.length, skipped: "ANTHROPIC_API_KEY secret not set" };
+
+  const client = new Anthropic(); // reads ANTHROPIC_API_KEY
+  let created = 0, calls = 0, inTok = 0, outTok = 0;
+  for (const g of groups) {
+    if (calls >= budget) break;
+    calls++;
+    const text = g.map((i) => `[${i.id}] (${i.outlet}) ${i.title}${i.summary ? " | " + i.summary : ""}`).join("\n");
+    let msg;
+    try {
+      msg = await client.messages.create({
+        model: MODEL,
+        max_tokens: 8000,
+        output_config: { effort: "low", format: { type: "json_schema", schema: STORY_SCHEMA } },
+        system: SYSTEM,
+        messages: [{ role: "user", content: `ITEMS:\n${text}` }],
+      } as never);
+    } catch (e) {
+      console.error("draft call failed", e);
+      continue; // try again next run
+    }
+    // deno-lint-ignore no-explicit-any
+    const m = msg as any;
+    inTok += m.usage?.input_tokens ?? 0;
+    outTok += m.usage?.output_tokens ?? 0;
+    if (m.stop_reason === "refusal" || m.stop_reason === "max_tokens") {
+      await db.from("skipped_groups").upsert({ sig: sig(g) });
+      continue;
+    }
+    // deno-lint-ignore no-explicit-any
+    const s = JSON.parse(m.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
+    const valid = new Set(g.map((i) => i.id));
+    const used = (s.item_ids as number[]).filter((id) => valid.has(id));
+    const usedOutlets = new Set(g.filter((i) => used.includes(i.id)).map((i) => i.source_id)).size;
+    if (!s.same_event || usedOutlets < 2 || !s.title) {
+      await db.from("skipped_groups").upsert({ sig: sig(g) });
+      continue;
+    }
+    const { data: row, error: insErr } = await db.from("stories").insert({
+      status: "review",
+      topic: s.topic, region: s.region, place: s.place || null, scene: s.scene,
+      title: s.title, dek: s.dek, brief: s.brief, facts: s.facts,
+      drafted_by: "claude", draft_model: m.model ?? MODEL, draft_notes: s.notes || null,
+    }).select("id").single();
+    if (insErr) throw insErr;
+    await db.from("articles").update({ story_id: row.id }).in("id", used).is("story_id", null);
+    created++;
+  }
+
+  // Haiku 5.5 list price: $0.10 / 1M input, $0.50 / 1M output (estimate only; other models cost more)
+  const estUsd = (inTok * 0.1 + outTok * 0.5) / 1e6;
+  return {
+    attached: matches?.length ?? 0, groups: groups.length, claude_calls: calls, new_drafts: created,
+    drafts_last_24h: (today ?? 0) + created, tokens: { in: inTok, out: outTok }, est_usd: Number(estUsd.toFixed(4)),
+  };
+}
+
+// ---------------------------------------------------------------- entry
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type, apikey, x-client-info",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
+
+async function isEditor(req: Request): Promise<boolean> {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token || token.startsWith("sb_")) return false;
+  const { data } = await db.auth.getUser(token);
+  if (!data.user) return false;
+  const { data: ed } = await db.from("editors").select("user_id").eq("user_id", data.user.id).maybeSingle();
+  return !!ed;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return new Response("POST only", { status: 405, headers: CORS });
+  const step = new URL(req.url).searchParams.get("step") ?? "all";
+  try {
+    FORCE = await isEditor(req);
+    const body: Record<string, unknown> = { by_editor: FORCE };
+    if (step === "collect" || step === "all") body.collect = await collect();
+    if (step === "draft" || step === "all") body.draft = await draft();
+    return Response.json(body, { headers: CORS });
+  } catch (e) {
+    console.error(e);
+    return Response.json({ error: e instanceof Error ? e.message : e }, { status: 500, headers: CORS });
+  }
+});
