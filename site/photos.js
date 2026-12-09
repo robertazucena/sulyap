@@ -328,11 +328,29 @@ window.SULYAP_ASSIGN = (stories) => {
     pools[g] = [...(SULYAP_POOLS[g] || [])];
     (C[g] || []).forEach((p, i) => { const k = `c_${g}_${i}`; all[k] = p; pools[g].push(k); });
   }
+  // on-topic pools: a story about a person shows that person; otherwise its subject (Senate, lotto, courts...)
+  const SJ = window.SULYAP_SUBJECTS || {}, RXS = window.SULYAP_SUBJECT_RX || { people: [], topics: [] };
+  for (const g in SJ) { pools[`s:${g}`] = SJ[g].map((p, i) => { const k = `s_${g}_${i}`; all[k] = p; return k; }); }
+  const people = RXS.people.map(([g, r]) => [g, new RegExp(r, "i")]), topics = RXS.topics.map(([g, r]) => [g, new RegExp(r, "i")]);
+  const subjectOf = (t) => {
+    let best = null;
+    for (const [g, r] of people) { const m = r.exec(t); if (m && (!best || m.index < best[1])) best = [g, m.index]; }
+    if (best) return best[0];
+    for (const [g, r] of topics) if (r.test(t)) return g;
+    return null;
+  };
   const used = new Map(); // photo key -> times used (stays 0 or 1 while the library lasts)
   const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
   const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
     bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
   const pick = (s) => {
+    const sub = subjectOf(s.title || "");
+    const sp = sub && pools[`s:${sub}`];
+    if (sp && sp.length) {
+      const free = sp.find((p) => !used.has(p));
+      if (free) return free;
+      if (sub.startsWith("p_")) return [...sp].sort((a, b) => used.get(a) - used.get(b))[0]; // keep showing the person
+    }
     const k = keyOf(s);
     for (const g of [k, ...(near[k] || []), "city", "civic"]) {
       const free = (pools[g] || []).find((p) => !used.has(p));
