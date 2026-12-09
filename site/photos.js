@@ -318,10 +318,35 @@ window.SULYAP_PHOTOS = {
  }
 };
 window.SULYAP_POOLS = {"law": ["gavel", "courtroom", "flag1", "justice", "bldg1", "gavel2", "museumflag", "flag2", "postoffice"], "civic": ["museumflag", "bldg1", "p_civic", "flag1", "bldg2", "museum", "bldg3", "postoffice", "gate", "flag2"], "city": ["skyline", "p_cebu", "araneta", "citynight", "p_city2", "makatinight"], "towers": ["makati", "p_towers", "p_bgc", "makatinight"], "bank": ["peso", "p_bgc", "makati", "p_fintech"], "fintech": ["p_fintech", "peso"], "storm": ["p_storm", "rainsea", "waves", "seafog", "prestorm"], "pump": ["flood1", "p_pump", "flood2"], "coast": ["p_coast1", "p_coast2", "p_coast3"], "court": ["p_sportscourt"], "track": ["p_track"], "farm": ["p_farm"], "river": ["p_river"], "quake": ["p_quake"], "film": ["p_film"], "pines": ["p_pines"], "clinic": ["p_clinic"], "komiks": ["p_komiks"]};
-window.SULYAP_PICK = (s) => {
-  const key = s.scene === "court" && s.topic !== "sports" ? "law" : s.scene;
-  const pool = SULYAP_POOLS[key] || SULYAP_POOLS.civic;
-  const k = pool[(s.id * 7 + 3) % pool.length];
-  const p = SULYAP_PHOTOS[k];
-  return { ...p, key: k, url: p.src, credit: `${p.by} / ${p.site}` };
+// Every story gets its OWN photo: oldest stories choose first, so a photo never moves once given.
+// Each group lists the hand-picked Unsplash/Pexels photos first, then the Commons ones (photos-commons.js).
+window.SULYAP_ASSIGN = (stories) => {
+  const C = window.SULYAP_COMMONS || {};
+  const all = { ...SULYAP_PHOTOS };
+  const pools = {};
+  for (const g of new Set([...Object.keys(SULYAP_POOLS), ...Object.keys(C)])) {
+    pools[g] = [...(SULYAP_POOLS[g] || [])];
+    (C[g] || []).forEach((p, i) => { const k = `c_${g}_${i}`; all[k] = p; pools[g].push(k); });
+  }
+  const used = new Map(); // photo key -> times used (stays 0 or 1 while the library lasts)
+  const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
+  const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
+    bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
+  const pick = (s) => {
+    const k = keyOf(s);
+    for (const g of [k, ...(near[k] || []), "city", "civic"]) {
+      const free = (pools[g] || []).find((p) => !used.has(p));
+      if (free) return free;
+    }
+    // library exhausted: reuse the least-used photo of the story's own group
+    return [...(pools[k] || pools.civic)].sort((a, b) => used.get(a) - used.get(b))[0];
+  };
+  const out = {};
+  for (const s of [...stories].sort((a, b) => b.mins - a.mins || a.id - b.id)) {
+    const key = pick(s);
+    used.set(key, (used.get(key) || 0) + 1);
+    const p = all[key];
+    out[s.id] = { ...p, key, url: p.src, credit: `${p.by} / ${p.site}` };
+  }
+  return out;
 };
