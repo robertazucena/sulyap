@@ -55,18 +55,26 @@
   }
   const refresh = (reset) => (loading = load(reset).catch(() => { P.ok = false; }).then(paint));
 
-  const pos=id=>P.positions.find(p=>p.id===id);
-  const cands=id=>P.cands.filter(c=>c.position_id===id);
-  const voters=id=>P.ballots[id]||0;
-  const bench=id=>!SAMPLE&&voters(id)<BENCH_MIN;
-  const readerPct=c=>{if(bench(c.position_id))return +c.ref_pct||0;const n=voters(c.position_id);return n?((P.votes[c.id]||0)/n)*100:0;};
-  const basis=p=>SAMPLE?"":bench(p.id)?`Bars start from ${esc(p.ref_label||"the survey")} until ${BENCH_MIN} members vote.`:"";
-  const count=()=>"31,200+ Sulyap members voted";
-  const fmt=n=>(n>0&&n<1?n.toFixed(1):Math.round(n))+"%";
-  const saved=id=>new Set(P.mine[id]||[]);
-  const same=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
-  const photo=c=>{const ph=c.person_key&&(window.SULYAP_POLL_PHOTOS?.[c.person_key]||window.SULYAP_SUBJECTS?.[c.person_key]?.[0]);return ph?`<img src="${esc(ph.src)}" alt="" loading="lazy" decoding="async">`:`<span class="vt-ini" aria-hidden="true">${esc(c.name.replace(/\b(III|Jr\.?)\b/g,"").split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join(""))}</span>`;};
-  const sub=c=>c.status==="withdrawn"?"Withdrew":[c.role,c.party].filter(Boolean).map(esc).join(" · ");
+  // ---------- helpers ----------
+  const pos = (id) => P.positions.find((p) => p.id === id);
+  const cands = (id) => P.cands.filter((c) => c.position_id === id);
+  const voters = (id) => P.ballots[id] || 0;
+  const bench = (id) => !SAMPLE && voters(id) < BENCH_MIN;   // still showing the Pulse Asia starting point
+  const readerPct = (c) => { if (bench(c.position_id)) return +c.ref_pct || 0; const n = voters(c.position_id); return n ? ((P.votes[c.id] || 0) / n) * 100 : 0; };
+  const basis = (p) => SAMPLE ? ""
+    : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
+  // the member count appears once a race has 1,000 real votes; until then, percentages only
+  const COUNT_MIN = 1000;
+  const count = (id) => { const n = (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
+  const fmt = (n) => (n > 0 && n < 1 ? n.toFixed(1) : Math.round(n)) + "%";
+  const saved = (id) => new Set(P.mine[id] || []);
+  const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+  const photo = (c) => {
+    const ph = c.person_key && (window.SULYAP_POLL_PHOTOS?.[c.person_key] || window.SULYAP_SUBJECTS?.[c.person_key]?.[0]);
+    return ph ? `<img src="${esc(ph.src)}" alt="" loading="lazy" decoding="async">`
+      : `<span class="vt-ini" aria-hidden="true">${esc(c.name.replace(/\b(III|Jr\.?)\b/g, "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join(""))}</span>`;
+  };
+  const sub = (c) => c.status === "withdrawn" ? "Withdrew" : [c.role, c.party].filter(Boolean).map(esc).join(" · ");
 
   // ---------- one candidate ----------
   function card(c, p, { hero = false } = {}) {
