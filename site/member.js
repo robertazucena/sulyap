@@ -51,8 +51,10 @@
         <label>Your name<input name="name" required maxlength="60" autocomplete="name"><small>Shown on your notes as first name and last initial.</small></label>
         <label>Email<input type="email" name="email" required autocomplete="email" value="${esc(pendingEmail)}"></label>
         <label>Password<input type="password" name="pw" required minlength="8" autocomplete="new-password"><small>At least 8 characters.</small></label>
+        <label class="m-check"><input type="checkbox" name="brief" checked><span><b>Send me the morning briefing</b><small>The day's top stories in your inbox after 6 AM. Free; unsubscribe anytime.</small></span></label>
         <p class="m-err" hidden></p>
         <button class="act solid" type="submit">Create account</button>
+        <p class="m-next"><b>Next:</b> we'll email you a link to confirm your account. If it isn't in your inbox within a minute, check <b>Spam</b> or <b>Promotions</b>.</p>
       </form>
       <p class="m-alt"><span>Already a member? <button type="button" data-m="signin">Sign in</button></span></p>`,
     forgot: () => `<h2 id="mdlg-h">Reset your password</h2><p class="m-sub">We’ll email you a link to set a new one.</p>
@@ -136,7 +138,8 @@
       rememberPlace();
       const r = await sb.auth.signUp({ email, password: d.pw, options: { emailRedirectTo: HOME, data: { full_name: d.name.trim() } } });
       error = r.error;
-      if (!error && !r.data.session) { busy(form, false); return open("check", `We sent a link to <b>${esc(email)}</b>. Tap it to verify your email and finish joining. It may take a minute; check spam too.`); }
+      if (!error && d.brief) sb.from("subscribers").insert({ email }).then(() => {});  // briefing sends its own confirm link; a repeat address is ignored
+      if (!error && !r.data.session) { busy(form, false); return open("check", `We sent a link to <b>${esc(email)}</b>. Tap it to verify your email and finish joining.</p><p class="m-sub">Not there after a minute? Check <b>Spam</b> or <b>Promotions</b>, and mark it "Not spam" so you don't miss the next one.${d.brief ? " Your morning briefing has its own confirm email, so tap that one too." : ""}`); }
     }
     if (kind === "forgot") {
       if (needsLive()) return busy(form, false);

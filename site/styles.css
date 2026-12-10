@@ -484,3 +484,10 @@ header.top{view-transition-name:site-header}
 .m-ed small{font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
 .m-ed b{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:var(--mango);color:#111;font:700 12px/1 var(--display);font-variant-numeric:tabular-nums}
 .m-ed a:has(b)::after{margin-left:6px}
+/* join form: briefing opt-in and what happens next */
+.m-form label.m-check{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:var(--field);cursor:pointer;font-weight:400}
+.m-form label.m-check input{width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:var(--mango);flex:none}
+.m-check span{display:grid;gap:3px}
+.m-check b{font:600 14px/1.25 var(--display)}
+.m-next{margin:2px 0 0;font:400 12.5px/1.5 var(--display);color:var(--muted)}
+.m-next b{color:var(--ink);font-weight:600}

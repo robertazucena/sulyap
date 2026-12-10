@@ -31,43 +31,114 @@ const uuid = /^[0-9a-f-]{36}$/i;
 
 // ---------------------------------------------------------------- email pieces
 
-const shell = (body: string, unsub?: string) => `<!doctype html><html><body style="margin:0;background:#f4f1ea">
-<div style="max-width:560px;margin:0 auto;padding:32px 24px;font:16px/1.55 Georgia,serif;color:#1c1a17">
-<p style="margin:0 0 24px;font:700 22px/1 Georgia,serif;letter-spacing:-.02em">Sulyap</p>
+// Email-safe design: tables, inline styles, system fonts. Dark masthead, yellow star, topic tags.
+const INK = "#14120e", MANGO = "#e8b23a", PAPER = "#f3f2ee", MUTED = "#6b6b6b", LINE = "#e6e4de";
+const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const SERIF = "Georgia,'Times New Roman',serif";
+const TOPIC: Record<string, [string, string]> = {
+  nation: ["Nation", "#1f4fa3"], regions: ["Regions", "#0f7a5c"], business: ["Business", "#7a4bb3"],
+  weather: ["Weather", "#0b7fa3"], sports: ["Sports", "#c2410c"], ent: ["Entertainment", "#be185d"],
+  world: ["World", "#475569"], tech: ["Tech", "#0f766e"], opinion: ["Opinion", "#57534e"],
+};
+const tag = (topic?: string) => {
+  const [label, c] = TOPIC[topic ?? ""] ?? ["News", "#475569"];
+  return `<span style="display:inline-block;font:700 11px/1 ${SANS};letter-spacing:.08em;text-transform:uppercase;color:${c}">${label}</span>`;
+};
+const button = (href: string, label: string, dark = true) =>
+  `<a href="${href}" style="display:inline-block;background:${dark ? INK : "#ffffff"};color:${dark ? "#ffffff" : INK};padding:13px 22px;border-radius:999px;text-decoration:none;white-space:nowrap;font:700 15px/1 ${SANS}">${label}</a>`;
+
+const shell = (body: string, opts: { unsub?: string; pre?: string; kicker?: string } = {}) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<title>Sulyap</title>
+<style>@media (max-width:620px){.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:26px!important}.lead{font-size:24px!important}}</style>
+</head><body style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%">
+${opts.pre ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(opts.pre)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER}"><tr><td align="center" style="padding:24px 12px 40px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td class="px" style="background:${INK};border-radius:20px 20px 0 0;padding:26px 32px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="font:800 20px/1 ${SANS};letter-spacing:.14em;color:#ffffff">SULYAP<span style="color:${MANGO};font-size:16px;vertical-align:top;letter-spacing:0">&#10022;</span></td>
+    <td align="right" style="font:700 11px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:#a8a49a">${opts.kicker ?? ""}</td>
+  </tr></table>
+</td></tr>
 ${body}
-<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #d8d2c4;font:13px/1.5 Arial,sans-serif;color:#6b655a">
-Sulyap writes short briefs and links to the newsrooms that reported each story.${unsub ? ` <a href="${unsub}" style="color:#6b655a">Unsubscribe</a>.` : ""}</p>
-</div></body></html>`;
+<tr><td class="px" style="padding:26px 32px 0;font:13px/1.6 ${SANS};color:${MUTED};text-align:center">
+  Sulyap reads the Philippines' newsrooms and writes each story in a few lines, with links to everyone who reported it.<br>
+  <a href="${SITE}/" style="color:${INK};font-weight:700;text-decoration:none">sulyap.co</a>${opts.unsub ? ` &nbsp;·&nbsp; <a href="${opts.unsub}" style="color:${MUTED}">Unsubscribe</a>` : ""}
+</td></tr>
+</table></td></tr></table></body></html>`;
 
 function confirmMail(token: string) {
   const link = `${SELF}?confirm=${token}`;
   return {
-    subject: "Confirm your Sulyap briefing",
-    html: shell(`<p>Tap below to get the Sulyap morning briefing: the day's Philippine stories in a few lines each.</p>
-<p style="margin:24px 0"><a href="${link}" style="background:#1c1a17;color:#f4f1ea;padding:12px 20px;text-decoration:none;font:600 15px Arial,sans-serif">Confirm my email</a></p>
-<p style="font-size:14px;color:#6b655a">If you didn't sign up, ignore this email and you won't hear from us.</p>`),
+    subject: "Confirm your Sulyap morning briefing",
+    html: shell(`<tr><td class="px" style="background:#ffffff;border-radius:0 0 20px 20px;padding:36px 32px 34px">
+  <p class="h1" style="margin:0;font:800 30px/1.15 ${SANS};letter-spacing:-.02em;color:${INK}">One tap and you're in.</p>
+  <p style="margin:12px 0 26px;font:16px/1.6 ${SANS};color:#3a3a3a">Each morning after 6:00 you'll get the day's Philippine stories, a few lines each, with links to every newsroom that reported them.</p>
+  ${button(link, "Confirm my email")}
+  <p style="margin:26px 0 0;font:13px/1.5 ${SANS};color:${MUTED}">Didn't sign up? Ignore this email and you won't hear from us.</p>
+</td></tr>`, { kicker: "Morning briefing", pre: "Confirm your email to start getting the Sulyap morning briefing." }),
     text: `Confirm your Sulyap morning briefing: ${link}\n\nIf you didn't sign up, ignore this email.`,
   };
 }
 
-type Story = { id: number; title: string; dek: string | null; outlets: { outlet: string }[] };
+type Story = { id: number; topic?: string; title: string; dek: string | null; facts?: string[] | null; outlets: { outlet: string }[] };
 
 function briefingMail(stories: Story[], token: string, day: string) {
   const unsub = `${SELF}?unsubscribe=${token}`;
   const date = new Date(day + "T00:00:00Z").toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
-  const items = stories.map((s) => {
-    const link = `${SITE}/#/story/${s.id}`;
-    const n = new Set((s.outlets ?? []).map((o) => o.outlet)).size;
-    return `<div style="margin:0 0 22px">
-<a href="${link}" style="color:#1c1a17;text-decoration:none;font:700 19px/1.3 Georgia,serif">${esc(s.title)}</a>
-${s.dek ? `<p style="margin:6px 0 0">${esc(s.dek)}</p>` : ""}
-<p style="margin:6px 0 0;font:13px Arial,sans-serif;color:#6b655a">${n} ${n === 1 ? "source" : "sources"} · <a href="${link}" style="color:#6b655a">Read the brief</a></p></div>`;
-  }).join("");
+  const mins = Math.max(2, Math.round(stories.length * 0.5));
+  const link = (s: Story) => `${SITE}/#/story/${s.id}`;
+  const outlets = (s: Story) => new Set((s.outlets ?? []).map((o) => o.outlet)).size;
+  const [lead, ...rest] = stories;
+  const facts = (lead.facts ?? []).filter(Boolean).slice(0, 3);
+
+  const hero = `<tr><td class="px" style="background:${INK};padding:6px 32px 34px">
+  <p style="margin:0;font:600 15px/1.4 ${SANS};color:${MANGO}">Magandang umaga.</p>
+  <p class="h1" style="margin:8px 0 0;font:800 34px/1.1 ${SANS};letter-spacing:-.02em;color:#ffffff">${esc(date)}</p>
+  <p style="margin:10px 0 0;font:14px/1.4 ${SANS};color:#a8a49a">${stories.length} ${stories.length === 1 ? "story" : "stories"} &nbsp;·&nbsp; ${mins}-minute read</p>
+</td></tr>`;
+
+  const leadCard = `<tr><td class="px" style="background:#ffffff;padding:32px 32px 30px;border-bottom:1px solid ${LINE}">
+  <p style="margin:0 0 12px"><span style="display:inline-block;background:${MANGO};color:${INK};font:800 11px/1 ${SANS};letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:6px">Top story</span>&nbsp;&nbsp;${tag(lead.topic)}</p>
+  <a href="${link(lead)}" class="lead" style="display:block;color:${INK};text-decoration:none;font:800 28px/1.2 ${SANS};letter-spacing:-.015em">${esc(lead.title)}</a>
+  ${lead.dek ? `<p style="margin:12px 0 0;font:17px/1.55 ${SERIF};color:#333333">${esc(lead.dek)}</p>` : ""}
+  ${facts.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0;background:${PAPER};border-radius:14px"><tr><td style="padding:16px 18px 6px">
+    <p style="margin:0 0 8px;font:800 11px/1 ${SANS};letter-spacing:.1em;text-transform:uppercase;color:${MUTED}">What to know</p>
+    ${facts.map((f) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr><td valign="top" style="padding:7px 10px 0 0"><div style="width:7px;height:7px;border-radius:2px;background:${MANGO}"></div></td><td style="font:15px/1.5 ${SANS};color:#2b2b2b">${esc(f)}</td></tr></table>`).join("")}
+  </td></tr></table>` : ""}
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0"><tr>
+    <td>${button(link(lead), "Read the brief &rarr;")}</td>
+    <td style="padding-left:14px;font:13px/1.4 ${SANS};color:${MUTED}">Reported by ${outlets(lead)} ${outlets(lead) === 1 ? "newsroom" : "newsrooms"}</td>
+  </tr></table>
+</td></tr>`;
+
+  const list = rest.length ? `<tr><td class="px" style="background:#ffffff;padding:26px 32px 8px">
+  <p style="margin:0 0 4px;font:800 12px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:${MUTED}">Also today</p>
+</td></tr>
+${rest.map((s, i) => `<tr><td class="px" style="background:#ffffff;padding:0 32px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:${i ? `1px solid ${LINE}` : "0"}"><tr>
+    <td valign="top" width="44" style="padding:20px 0 20px;font:800 22px/1 ${SANS};color:${MANGO}">${String(i + 2).padStart(2, "0")}</td>
+    <td valign="top" style="padding:18px 0 20px">
+      ${tag(s.topic)}
+      <a href="${link(s)}" style="display:block;margin-top:6px;color:${INK};text-decoration:none;font:700 18px/1.3 ${SANS};letter-spacing:-.01em">${esc(s.title)}</a>
+      ${s.dek ? `<p style="margin:6px 0 0;font:15px/1.5 ${SANS};color:#4a4a4a">${esc(s.dek)}</p>` : ""}
+      <p style="margin:8px 0 0;font:13px/1 ${SANS}"><a href="${link(s)}" style="color:${INK};font-weight:700;text-decoration:none">Read &rarr;</a><span style="color:${MUTED}">&nbsp;&nbsp;${outlets(s)} ${outlets(s) === 1 ? "source" : "sources"}</span></p>
+    </td></tr></table>
+</td></tr>`).join("")}
+<tr><td style="background:#ffffff;height:12px;line-height:12px;font-size:0">&nbsp;</td></tr>` : "";
+
+  const cta = `<tr><td class="px" style="background:${MANGO};border-radius:0 0 20px 20px;padding:28px 32px;text-align:center">
+  <p style="margin:0 0 14px;font:800 20px/1.25 ${SANS};letter-spacing:-.01em;color:${INK}">There's more on today's front page.</p>
+  ${button(`${SITE}/`, "Open Sulyap")}
+</td></tr>`;
+
   return {
-    subject: `Sulyap briefing: ${stories[0].title}`,
-    html: shell(`<p style="margin:0 0 24px;font:13px Arial,sans-serif;color:#6b655a">${esc(date)} · ${stories.length} ${stories.length === 1 ? "story" : "stories"}</p>${items}`, unsub),
-    text: `Sulyap briefing, ${date}\n\n` + stories.map((s) => `${s.title}\n${s.dek ?? ""}\n${SITE}/#/story/${s.id}`).join("\n\n") +
-      `\n\nUnsubscribe: ${unsub}`,
+    subject: `${lead.title}, and ${rest.length} more this morning`,
+    html: shell(hero + leadCard + list + cta, { unsub, kicker: "Morning briefing", pre: lead.dek ?? lead.title }),
+    text: `Sulyap morning briefing, ${date}\n\n` + stories.map((s, i) => `${i + 1}. ${s.title}\n${s.dek ?? ""}\n${link(s)}`).join("\n\n") +
+      `\n\nOpen Sulyap: ${SITE}/\nUnsubscribe: ${unsub}`,
     headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
@@ -111,7 +182,7 @@ async function sendBriefing() {
   if (claim) return { skipped: "already sent today" };
 
   const since = last?.at ?? new Date(Date.now() - 86400_000).toISOString();
-  const { data: stories, error } = await db.from("public_stories").select("id,title,dek,outlets")
+  const { data: stories, error } = await db.from("public_stories").select("id,topic,title,dek,facts,outlets")
     .gt("published_at", since).order("published_at", { ascending: false }).limit(MAX_STORIES);
   if (error) throw error;
   if (!stories?.length) return { skipped: "no new stories" };
@@ -127,8 +198,9 @@ async function sendBriefing() {
 // ---------------------------------------------------------------- pages
 
 const page = (title: string, msg: string, status = 200) =>
-  new Response(shell(`<h1 style="font:700 26px/1.2 Georgia,serif;margin:0 0 12px">${esc(title)}</h1><p>${msg}</p>` +
-    (SITE ? `<p><a href="${SITE}/" style="color:#1c1a17">Go to Sulyap</a></p>` : "")),
+  new Response(shell(`<tr><td class="px" style="background:#ffffff;border-radius:0 0 20px 20px;padding:36px 32px 34px">
+  <p class="h1" style="margin:0;font:800 30px/1.15 ${SANS};letter-spacing:-.02em;color:${INK}">${esc(title)}</p>
+  <p style="margin:12px 0 24px;font:16px/1.6 ${SANS};color:#3a3a3a">${msg}</p>${SITE ? button(`${SITE}/`, "Go to Sulyap") : ""}</td></tr>`),
     { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 Deno.serve(async (req) => {
