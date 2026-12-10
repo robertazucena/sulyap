@@ -120,14 +120,17 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
     if (isEd !== true) return gate("This page is private", "The dashboard is only for the people who run Sulyap.");
 
     const head = (t, f) => f(sb.from(t).select("id", { count: "exact", head: true }));
-    const [st, vis, queue, nNotes, nMsgs] = await Promise.all([
+    const [st, vis, queue, nNotes, nMsgs, ps] = await Promise.all([
       sb.rpc("desk_stats"),
       fetch(`${URL_}/functions/v1/dashboard`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, apikey: "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b" } })
         .then((r) => r.json()).catch(() => ({ visitors: null, reason: "offline" })),
       sb.from("stories").select("id,title,topic,created_at,draft_notes").eq("status", "review").order("created_at").limit(6),
       head("reader_notes", (q) => q.eq("status", "pending")),
       head("messages", (q) => q.eq("handled", false)),
+      sb.rpc("desk_poll_stats"),
     ]);
+    const pl = ps.data || {};
+    const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "0%");
     const { count: nReview } = await sb.from("stories").select("id", { count: "exact", head: true }).eq("status", "review");
     const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
     const TOPIC = { nation: "Nation", regions: "Regions", business: "Business", weather: "Weather", sports: "Sports", ent: "Entertainment", world: "World", tech: "Tech" };
@@ -177,7 +180,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
         ${tile(d.members_today, "Sign-ups today", "", true)}
         ${tile(d.members_week, "Sign-ups, last 7 days")}
         ${tile(d.members_total, "Members in total", `${n(d.members_verified)} confirmed their email`)}
-        ${tile(d.voters, "Voted in the poll", d.members_total ? `${Math.round((d.voters / d.members_total) * 100)}% of members` : "")}
+        ${tile(d.members_verified, "Confirmed their email", d.members_total ? `${pct(d.members_verified, d.members_total)} of members` : "")}
       </ul>
       <div class="grid2" style="margin-top:12px">
         <div class="panel"><h3>New members per day</h3><p class="sub">Last 14 days</p>${bars((d.daily || []).map((x) => ({ day: x.day, n: x.n })), "n")}</div>
@@ -185,6 +188,20 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
           <ul class="list"><li><span class="nm">Subscribers</span><span class="v">${n(d.briefing_total)}</span></li>
           <li><span class="nm">New in the last 7 days</span><span class="v">${n(d.briefing_week)}</span></li>
           <li><span class="nm">Reader notes posted</span><span class="v">${n(d.notes_total)}</span></li></ul></div>
+      </div>
+
+      <h2>2028 poll</h2>
+      <ul class="tiles">
+        ${tile(pl.voters_today, "Members voted today", "", true)}
+        ${tile(pl.voters_week, "Voted, last 7 days")}
+        ${tile(pl.voters, "Members who voted", `${pct(pl.voters, d.members_total)} of all members`)}
+        ${tile(Math.max(0, (d.members_total || 0) - (pl.voters || 0)), "Members yet to vote", "A nudge in the briefing could help")}
+      </ul>
+      <div class="grid2" style="margin-top:12px">
+        <div class="panel"><h3>Members voting per day</h3><p class="sub">Last 14 days. Each member counts once a day, however many races they vote in.</p>${bars((pl.daily || []).map((x) => ({ day: x.day, n: x.n })), "n")}</div>
+        <div class="panel"><h3>Turnout by race</h3><p class="sub">Members who voted in each race. Who they picked stays private.</p>
+          ${list((pl.races || []).map((r) => ({ name: r.name, visits: r.voters })), "No races yet.")}
+          <a class="btn" href="/#/poll" style="margin-top:14px">See the poll results</a></div>
       </div>`;
   }
   start().catch((e) => { console.error(e); gate("Couldn't load the dashboard", "Check your connection and refresh the page."); });
