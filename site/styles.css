@@ -190,3 +190,9 @@ html.pl-on{overflow:hidden}
 .lede-cov li>span{line-height:1.2;min-width:0}
 .lede-cov b{line-height:1.2}
 .lede-cov small{display:block;line-height:1.25;margin-top:2px}
+
+/* top nav: tucks away while scrolling down, slides back in on any scroll up */
+header.top{transition:box-shadow .3s,transform .32s cubic-bezier(.2,.7,.2,1)}
+header.top.nav-hide{transform:translateY(-100%)}
+header.top:focus-within{transform:none}
+@media (prefers-reduced-motion:reduce){header.top{transition:none}}

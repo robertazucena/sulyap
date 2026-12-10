@@ -169,7 +169,7 @@
     const root = document.documentElement;
     if (member.theme || member.skin) {
       if (member.theme) { root.dataset.theme = member.theme; try { localStorage.setItem("sulyap-theme", member.theme); } catch {} }
-      if (member.skin) { member.skin === "print" ? (root.dataset.skin = "print") : delete root.dataset.skin; try { localStorage.setItem("sulyap-skin", member.skin); } catch {} }
+      delete root.dataset.skin; // print edition retired
       if (typeof skinLbl === "function") skinLbl();
     } else pushPrefs();
     if (typeof route === "function") route();
