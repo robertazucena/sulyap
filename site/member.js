@@ -29,24 +29,51 @@
   dlg.id = "mdlg"; dlg.setAttribute("aria-labelledby", "mdlg-h");
   document.body.appendChild(dlg);
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  let mode = "signin", note = "", pendingEmail = "";
+  let mode = "signin", note = "", pendingEmail = "", checkHead = "Check your email", inbox = "";
+
+  // After an email sign-up: a button that opens the reader's own mailbox, picked from the address's domain.
+  // Unknown domains (work or school email) get no button, just the instructions.
+  const MAILBOXES = [
+    [/^(gmail|googlemail)\.com$/, "Gmail", (e) => `https://mail.google.com/mail/?authuser=${encodeURIComponent(e)}#search/in%3Aanywhere+newer_than%3A1d`],
+    [/^(yahoo|ymail|rocketmail)\.[a-z.]+$/, "Yahoo Mail", () => "https://mail.yahoo.com/"],
+    [/^(outlook|hotmail|live|msn)\.[a-z.]+$/, "Outlook", () => "https://outlook.live.com/mail/"],
+    [/^(icloud|me|mac)\.com$/, "iCloud Mail", () => "https://www.icloud.com/mail"],
+    [/^(proton\.me|protonmail\.com|pm\.me)$/, "Proton Mail", () => "https://mail.proton.me/"],
+    [/^aol\.com$/, "AOL Mail", () => "https://mail.aol.com/"],
+  ];
+  const inboxBtn = (email) => {
+    const domain = email.split("@")[1]?.toLowerCase() || "";
+    const box = MAILBOXES.find(([re]) => re.test(domain));
+    return box ? `<a class="act solid m-cta" href="${esc(box[2](email))}" target="_blank" rel="noopener">Open ${box[1]}</a>` : "";
+  };
 
   const G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   const F = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>';
-  const SOCIAL = false; // Google + Facebook: switch on once their apps are set up in Supabase
-  const social = !SOCIAL ? "" : `<div class="m-social"><button type="button" class="m-sso" data-sso="google">${G}Continue with Google</button><button type="button" class="m-sso" data-sso="facebook">${F}Continue with Facebook</button></div><div class="m-or"><span>or with your email</span></div>`;
+  // add "facebook" / "google" once that provider's app is set up and switched on in Supabase (Auth > Providers)
+  const SSO = ["google"]; // add "facebook" once Meta approves the Sulyap app (Business verification, then Publish)
+  const SSO_NAME = { google: "Google", facebook: "Facebook" }, SSO_ICON = { google: G, facebook: F };
+  const ssoBtns = SSO.map((p) => `<button type="button" class="m-sso" data-sso="${p}">${SSO_ICON[p]}Continue with ${SSO_NAME[p]}</button>`).join("");
+  const MAIL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+  // Step 1 (when social sign-in is on): three buttons. "Continue with email" opens the form (step 2).
+  let byEmail = false;
+  const withForm = () => byEmail || !SSO.length;
+  const choose = () => `<div class="m-social">${ssoBtns}<button type="button" class="m-sso" data-email>${MAIL}Continue with email</button>
+      <p class="m-next">By continuing you agree to our <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. You must be 13 or older.</p></div>`;
+  const otherWays = (verb) => SSO.length ? `<p class="m-alt"><button type="button" data-ways>← Other ways to ${verb}</button></p>` : "";
   const PERKS = "Save stories and keep your theme on every device, add reader notes, and vote when polls open.";
 
   const views = {
-    signin: () => `<h2 id="mdlg-h">Sign in to Sulyap</h2><p class="m-sub">${PERKS}</p>${social}
+    signin: () => `<h2 id="mdlg-h">Sign in to Sulyap</h2><p class="m-sub">${PERKS}</p>${!withForm() ? `${choose()}
+      <p class="m-alt"><span>New here? <button type="button" data-m="signup">Create an account</button></span></p>` : `
       <form class="m-form" data-f="signin" novalidate>
         <label>Email<input type="email" name="email" required autocomplete="email" value="${esc(pendingEmail)}"></label>
         <label>Password<input type="password" name="pw" required autocomplete="current-password"></label>
         <p class="m-err" hidden></p>
         <button class="act solid" type="submit">Sign in</button>
       </form>
-      <p class="m-alt"><button type="button" data-m="forgot">Forgot password?</button><span>New here? <button type="button" data-m="signup">Create an account</button></span></p>`,
-    signup: () => `<h2 id="mdlg-h">Join Sulyap</h2><p class="m-sub">Free. ${PERKS}</p>${social}
+      <p class="m-alt"><button type="button" data-m="forgot">Forgot password?</button><span>New here? <button type="button" data-m="signup">Create an account</button></span></p>${otherWays("sign in")}`}`,
+    signup: () => `<h2 id="mdlg-h">Join Sulyap</h2><p class="m-sub">Free. ${PERKS}</p>${!withForm() ? `${choose()}
+      <p class="m-alt"><span>Already a member? <button type="button" data-m="signin">Sign in</button></span></p>` : `
       <form class="m-form" data-f="signup" novalidate>
         <label>Your name<input name="name" required maxlength="60" autocomplete="name"><small>Shown on your notes as first name and last initial.</small></label>
         <label>Email<input type="email" name="email" required autocomplete="email" value="${esc(pendingEmail)}"></label>
@@ -57,7 +84,7 @@
         <p class="m-next">By creating an account you agree to our <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. You must be 13 or older.</p>
         <p class="m-next"><b>Next:</b> we'll email you a link to confirm your account. If it isn't in your inbox within a minute, check <b>Spam</b> or <b>Promotions</b>.</p>
       </form>
-      <p class="m-alt"><span>Already a member? <button type="button" data-m="signin">Sign in</button></span></p>`,
+      <p class="m-alt"><span>Already a member? <button type="button" data-m="signin">Sign in</button></span></p>${otherWays("join")}`}`,
     forgot: () => `<h2 id="mdlg-h">Reset your password</h2><p class="m-sub">We’ll email you a link to set a new one.</p>
       <form class="m-form" data-f="forgot" novalidate>
         <label>Email<input type="email" name="email" required autocomplete="email" value="${esc(pendingEmail)}"></label>
@@ -65,8 +92,15 @@
         <button class="act solid" type="submit">Send reset link</button>
       </form>
       <p class="m-alt"><button type="button" data-m="signin">Back to sign in</button></p>`,
-    check: () => `<h2 id="mdlg-h">Check your email</h2><p class="m-sub">${note}</p>
+    check: () => `<h2 id="mdlg-h">${checkHead}</h2><p class="m-sub">${note}</p>${inbox}
       <p class="m-alt"><button type="button" data-resend>Send the link again</button><button type="button" data-m="signin">Back to sign in</button></p>`,
+    // shown once by poll.js right after a new member's first sign-in, if the poll is open and they haven't voted;
+    // poll.js passes the photo banner (note) built from the presidential candidates
+    invite: () => { const first = (member?.display_name || "").trim().split(" ")[0];
+      return `${note}<h2 id="mdlg-h">Welcome to Sulyap${first ? `, ${esc(first)}` : ""}!</h2>
+      <p class="m-sub">You’re in. Pick your President, Vice President and Senators in our 2028 reader poll. It takes a few seconds, and everyone sees the totals, never who voted for whom.</p>
+      <a class="act solid m-cta" href="#/poll" data-close>Vote now</a>
+      <p class="m-alt"><button type="button" data-close>Maybe later</button></p>`; },
     newpw: () => `<h2 id="mdlg-h">Set a new password</h2>
       <form class="m-form" data-f="newpw" novalidate>
         <label>New password<input type="password" name="pw" required minlength="8" autocomplete="new-password"><small>At least 8 characters.</small></label>
@@ -87,10 +121,11 @@
   };
 
   function open(m, msg) {
+    if (!dlg.open) byEmail = false; // a fresh open starts on the three buttons
     mode = m; if (msg !== undefined) note = msg;
     dlg.innerHTML = `<button class="m-x" type="button" aria-label="Close" data-close>×</button><div class="m-body">${views[m]()}</div>`;
     if (!dlg.open) dlg.showModal();
-    const f = $("input", dlg); f && setTimeout(() => f.focus(), 30);
+    const f = $("input", dlg) || $(".m-sso, .m-cta", dlg); f && setTimeout(() => f.focus(), 30);
   }
   const fail = (form, text) => { const e = $(".m-err", form); e.textContent = text; e.hidden = false; };
   const busy = (form, on) => { const b = $("button[type=submit]", form); if (b) { b.disabled = on; b.classList.toggle("is-busy", on); } };
@@ -107,12 +142,13 @@
   dlg.addEventListener("click", async (e) => {
     const t = e.target.closest("button,a"); if (!t) return;
     if (t.dataset.close !== undefined) { dlg.close(); return; }
+    if (t.dataset.email !== undefined || t.dataset.ways !== undefined) { byEmail = t.dataset.email !== undefined; open(mode); return; }
     if (t.dataset.m) { const em = $("input[name=email]", dlg); if (em) pendingEmail = em.value; open(t.dataset.m); return; }
     if (t.dataset.sso) {
       if (needsLive()) return;
       rememberPlace();
       const { error } = await sb.auth.signInWithOAuth({ provider: t.dataset.sso, options: { redirectTo: HOME } });
-      if (error) alertBox(/not enabled|unsupported provider/i.test(error.message) ? `${t.dataset.sso === "google" ? "Google" : "Facebook"} sign-in isn’t switched on yet.` : nice(error.message));
+      if (error) alertBox(/not enabled|unsupported provider/i.test(error.message) ? `${SSO_NAME[t.dataset.sso]} sign-in isn’t switched on yet.` : nice(error.message));
       return;
     }
     if (t.dataset.resend !== undefined) {
@@ -140,12 +176,16 @@
       const r = await sb.auth.signUp({ email, password: d.pw, options: { emailRedirectTo: HOME, data: { full_name: d.name.trim() } } });
       error = r.error;
       if (!error && d.brief) sb.from("subscribers").insert({ email }).then(() => {});  // briefing sends its own confirm link; a repeat address is ignored
-      if (!error && !r.data.session) { busy(form, false); return open("check", `We sent a link to <b>${esc(email)}</b>. Tap it to verify your email and finish joining.</p><p class="m-sub">Not there after a minute? Check <b>Spam</b> or <b>Promotions</b>, and mark it "Not spam" so you don't miss the next one.${d.brief ? " Your morning briefing has its own confirm email, so tap that one too." : ""}`); }
+      if (!error && !r.data.session) {
+        busy(form, false);
+        checkHead = "Confirm your email"; inbox = inboxBtn(email);
+        return open("check", `You’re signed up. One last step: tap the link we sent to <b>${esc(email)}</b> to switch on your account. Then you can save stories, add reader notes and vote.</p><p class="m-sub">Not there after a minute? Check <b>Spam</b> or <b>Promotions</b>, and mark it "Not spam" so you don't miss the next one.${d.brief ? " Your morning briefing has its own confirm email, so tap that one too." : ""}`);
+      }
     }
     if (kind === "forgot") {
       if (needsLive()) return busy(form, false);
       ({ error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: HOME }));
-      if (!error) { busy(form, false); return open("check", `If <b>${esc(email)}</b> has an account, a reset link is on its way.`); }
+      if (!error) { busy(form, false); checkHead = "Check your email"; inbox = ""; return open("check", `If <b>${esc(email)}</b> has an account, a reset link is on its way.`); }
     }
     if (kind === "newpw") ({ error } = await sb.auth.updateUser({ password: d.pw }));
     if (kind === "rename") {
@@ -254,6 +294,20 @@
     paintBtn(); paintNotes();
     document.dispatchEvent(new Event("sulyap:member"));
   }
+  // coming back from Facebook/Google with an error (cancelled, no email on the account, ...)
+  {
+    const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#\/?/, ""));
+    const err = q.get("error"), desc = q.get("error_description") || "";
+    if (err) {
+      const who = /facebook/i.test(desc) ? "Facebook" : /google/i.test(desc) ? "Google" : "That";
+      setTimeout(() => alertBox(
+        err === "access_denied" || /cancel|denied/i.test(desc) ? "Sign-in was cancelled."
+        : /email/i.test(desc) ? `${who === "That" ? "Your account" : who} didn’t share an email address with us. Add one there, or join with your email instead.`
+        : `${who} sign-in didn’t work. Try again, or use your email instead.`), 300);
+      let back = null; try { back = sessionStorage.getItem("sulyap-return"); sessionStorage.removeItem("sulyap-return"); } catch {}
+      history.replaceState(null, "", location.pathname + (back || "#/"));
+    }
+  }
   sb.auth.onAuthStateChange((event, session) => {
     setTimeout(async () => {  // keep auth callbacks short (supabase-js guidance)
       const was = user?.id;
@@ -265,7 +319,14 @@
         let back = null; try { back = sessionStorage.getItem("sulyap-return"); sessionStorage.removeItem("sulyap-return"); } catch {}
         if (location.search || back) history.replaceState(null, "", location.pathname + (back || location.hash));
         if (back && typeof route === "function") route();
-        if (event === "SIGNED_IN" && was === undefined && back) alertBox(`Welcome, ${member.display_name}.`);
+        if (event === "SIGNED_IN" && was === undefined) {
+          // an account made in the last week: poll.js may invite them to vote (and says welcome if it doesn't)
+          // (once per device: supabase also reports SIGNED_IN when a saved session loads)
+          const fresh = Date.now() - new Date(user.created_at) < 7 * 864e5, key = "sulyap-welcomed-" + user.id;
+          let welcomed = true; try { welcomed = !!localStorage.getItem(key); localStorage.setItem(key, "1"); } catch {}
+          if (fresh && !welcomed) document.dispatchEvent(new CustomEvent("sulyap:joined", { detail: { id: user.id, name: member.display_name } }));
+          else if (back) alertBox(`Welcome, ${member.display_name.replace(/\.$/, "")}.`);
+        }
       }
     }, 0);
   });

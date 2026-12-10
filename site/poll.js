@@ -254,5 +254,26 @@
     if ($("#pollpg")?.getAttribute("aria-busy")) (loading || refresh()).then(paintPage);
   }).observe(view, { childList: true });
   document.addEventListener("sulyap:member", () => refresh());
+  // banner for the invite: the presidential front-runners' portraits side by side, darkened, with the question on top
+  const inviteHero = () => {
+    const faces = P.cands.filter((c) => c.position_id === "president" && c.status === "approved")
+      .sort((a, b) => (+b.ref_pct || 0) - (+a.ref_pct || 0))
+      .map((c) => window.SULYAP_POLL_PHOTOS?.[c.person_key]).filter(Boolean).slice(0, 6);
+    if (faces.length < 3) return "";
+    return `<div class="m-hero"><div class="m-hero-faces" aria-hidden="true">${faces.map((f) => `<img src="${esc(f.src)}" alt="">`).join("")}</div>
+      <p class="m-hero-txt"><span class="m-hero-live">Voting open</span><b>Who’s your pick for 2028?</b></p></div>`;
+  };
+  // a new member's first sign-in (member.js): invite them to vote once per device, if the poll is open and
+  // they haven't voted yet; otherwise just say welcome
+  document.addEventListener("sulyap:joined", async (e) => {
+    const key = "sulyap-poll-invited-" + e.detail.id;
+    let seen = false; try { seen = !!localStorage.getItem(key); } catch {}
+    await (loading || refresh());
+    const voted = Object.keys(P.mine || {}).length > 0;
+    if (!seen && !voted && P.ok && P.positions.some((p) => p.open)) {
+      try { localStorage.setItem(key, "1"); } catch {}
+      M.open("invite", inviteHero());
+    } else if (typeof toast === "function") toast(`Welcome, ${String(e.detail.name).replace(/\.$/, "")}.`);
+  });
   refresh();
 })();
