@@ -44,12 +44,13 @@
     if (pos.error || cand.error) { P = { ...P, ok: false }; return; }
     const votes = {}, ballots = {}, my = {};
     (res.data || []).forEach((r) => { votes[r.candidate_id] = Number(r.votes); ballots[r.position_id] = Number(r.ballots); });
+    const real = { ...ballots }; // members who really voted, per race (never the sample)
     if (SAMPLE) {
       pos.data.forEach((p) => { ballots[p.id] = DEMO_N + (ballots[p.id] || 0); });
       cand.data.forEach((c) => { votes[c.id] = Math.round((DEMO_N * (+c.ref_pct || 0)) / 100) + (votes[c.id] || 0); });
     }
     (mine.data || []).forEach((v) => (my[v.position_id] ||= []).push(v.candidate_id));
-    P = { ok: true, positions: pos.data, cands: cand.data, votes, ballots, mine: my };
+    P = { ok: true, positions: pos.data, cands: cand.data, votes, ballots, real, mine: my };
     for (const p of P.positions) if (!picks[p.id] || reset === p.id) picks[p.id] = new Set(my[p.id] || []);
   }
   const refresh = (reset) => (loading = load(reset).catch(() => { P.ok = false; }).then(paint));
@@ -61,9 +62,11 @@
   const bench = (id) => !SAMPLE && voters(id) < BENCH_MIN;   // still showing the Pulse Asia starting point
   const readerPct = (c) => { if (bench(c.position_id)) return +c.ref_pct || 0; const n = voters(c.position_id); return n ? ((P.votes[c.id] || 0) / n) * 100 : 0; };
   const basis = (p) => SAMPLE ? ""
-    : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote (${voters(p.id).toLocaleString()} so far).` : "";
+    : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
+  // the member count appears once a race has 1,000 real votes; until then, percentages only
+  const COUNT_MIN = 1000;
+  const count = (id) => { const n = (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
   const fmt = (n) => (n > 0 && n < 1 ? n.toFixed(1) : Math.round(n)) + "%";
-  const members = (n) => `${n.toLocaleString()} Sulyap ${n === 1 ? "member" : "members"} voted`;
   const saved = (id) => new Set(P.mine[id] || []);
   const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
   const photo = (c) => {
@@ -145,18 +148,17 @@
     if (!races.some((p) => p.id === heroRace)) heroRace = races[0].id;
     if (!el) { el = document.createElement("aside"); el.id = "pollhero"; el.className = "vt-hero"; el.setAttribute("aria-label", "2028 reader poll"); stage.before(el); }
     el.dataset.state = state;
-    const total = Math.max(0, ...P.positions.map((p) => voters(p.id)));
     const acts = (min) => `<div class="vt-hacts"><a class="vt-full" href="#/poll">${ICON.expand}<span>See the full ballot, including Senators</span></a>
       ${min ? `<button type="button" class="vt-ic" data-ph="open" aria-label="Open the poll" aria-expanded="false">${ICON.up}</button>`
             : `<button type="button" class="vt-ic" data-ph="min" aria-label="Minimise the poll" aria-expanded="true">${ICON.min}</button>`}
       <button type="button" class="vt-ic" data-ph="closed" aria-label="Close the poll">${ICON.x}</button></div>`;
     if (state === "min") {
-      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><b>2028 reader poll</b><span>${members(total)}. Tap to vote.</span></button>${acts(true)}</div>`;
+      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><b>2028 reader poll</b><span>Tap to vote.</span></button>${acts(true)}</div>`;
       return;
     }
     const p = pos(heroRace);
     el.innerHTML = `<div class="vt-htop"><div><h2>Who’s your pick for ${esc(p.name)} in 2028?</h2>
-        <p class="vt-meta">${members(voters(p.id))}</p>${basis(p) ? `<p class="vt-basis">${basis(p)}</p>` : ""}</div>${acts(false)}</div>
+        ${count(p.id) ? `<p class="vt-meta">${count(p.id)}</p>` : ""}${basis(p) ? `<p class="vt-basis">${basis(p)}</p>` : ""}</div>${acts(false)}</div>
       ${races.length > 1 ? `<div class="vt-tabs" role="tablist" aria-label="Race">${races.map((r) => `<button type="button" role="tab" data-race-tab="${r.id}" aria-selected="${r.id === heroRace}">${esc(r.name)}</button>`).join("")}</div>` : ""}
       <div class="vt-hbody" data-race="${p.id}">${race(p, { hero: true })}</div>
       <p class="vt-fine">Unofficial and not a scientific survey: only signed-in Sulyap members vote. <a href="#/poll">How this works</a></p>`;
@@ -180,7 +182,7 @@
 </header>
       <nav class="vt-jump" aria-label="Races">${P.positions.map((p) => `<a href="#race-${p.id}" data-jump="${p.id}">${esc(p.id === "senator" ? "Senators" : p.name)}${status(p)}</a>`).join("")}</nav>
       ${P.positions.map((p) => `<section class="vt-race" id="race-${p.id}" data-race="${p.id}"><div class="vt-rh"><h2>${esc(p.id === "senator" ? "Senators" : p.name)}</h2>
-          <p>${p.seats === 1 ? "Choose 1" : `Choose up to ${p.seats}`} · ${members(voters(p.id))}</p>${!SAMPLE && bench(p.id) ? `<p class="vt-basis">${basis(p)}</p>` : ""}</div>${race(p)}</section>`).join("")}
+          <p>${p.seats === 1 ? "Choose 1" : `Choose up to ${p.seats}`}${count(p.id) ? ` · ${count(p.id)}` : ""}</p>${!SAMPLE && bench(p.id) ? `<p class="vt-basis">${basis(p)}</p>` : ""}</div>${race(p)}</section>`).join("")}
       ${credits.length ? `<details class="vt-credits"><summary>Photo credits</summary><ul>${credits.map((c) => `<li>${esc(c.name)}: ${esc(c.by)}, <a href="${esc(c.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>${c.license ? `, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}` : ""}, cropped</li>`).join("")}</ul></details>` : ""}`;
     $$(".vt-form", el).forEach(applyFilter);
   }
