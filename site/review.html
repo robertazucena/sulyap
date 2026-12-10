@@ -295,7 +295,12 @@ async function boot() {
   ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.remove("hidden"));
   $("#signin").classList.add("hidden");
   nextRun(); setInterval(nextRun, 60000);
-  await counts(); await load();
+  // deep links from the owner dashboard: /review#tab=notes or /review#story=123
+  const h = new URLSearchParams(location.hash.slice(1)), tab = h.get("tab") || (h.get("story") ? "review" : null);
+  const btn = tab && document.querySelector(`.tab[data-s="${CSS.escape(tab)}"]`);
+  if (btn) { document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === btn))); status = tab; }
+  history.replaceState(null, "", location.pathname);
+  await counts(); await load(h.get("story") ? +h.get("story") : undefined);
 }
 function showSignin(msg = "") {
   ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.add("hidden"));

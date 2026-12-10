@@ -9,7 +9,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const HOME = location.protocol.startsWith("http") ? location.origin + location.pathname : null; // sign-in links need the live site
-  let user = null, member = null, editor = false;
+  let user = null, member = null, editor = false, waiting = 0;
 
   // ---------- header button ----------
   const ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
@@ -77,7 +77,9 @@
         <button class="act" type="submit">Save name</button>
       </form>
       <ul class="m-list"><li>Saved stories and your theme follow you to every device.</li><li>Your notes appear after an editor reviews them.</li></ul>
-      ${editor ? '<a class="m-dash" href="/dashboard">Dashboard<small>Visitors, sign-ups and poll activity. Only editors see this.</small></a>' : ""}
+      ${editor ? `<nav class="m-ed" aria-label="Editor tools"><p>For editors</p>
+        <a href="/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Dashboard<small>Visitors, sign-ups and the poll</small></span></a>
+        <a href="/review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/><path d="M9 10l2 2 4-4"/></svg><span>Editor desk<small>${waiting ? "Waiting for your approval" : "Nothing waiting right now"}</small></span>${waiting ? `<b>${waiting}</b>` : ""}</a></nav>` : ""}
       <p class="m-alt"><a href="#/saved" data-close>Saved stories</a><button type="button" data-signout>Sign out</button></p>`,
   };
 
@@ -238,7 +240,12 @@
   // ---------- session ----------
   async function setUser(u) {
     user = u || null; member = null; editor = false;
-    if (user) sb.rpc("is_editor").then(({ data }) => { editor = data === true; });
+    if (user) sb.rpc("is_editor").then(async ({ data }) => {
+      editor = data === true; if (!editor) return;
+      const c = (t, k, v) => sb.from(t).select("id", { count: "exact", head: true }).eq(k, v).then((r) => r.count || 0);
+      const [a, b] = await Promise.all([c("stories", "status", "review"), c("reader_notes", "status", "pending")]);
+      waiting = a + b;
+    });
     if (user) { const { data } = await sb.from("members").select("display_name,theme,skin,banned").eq("user_id", user.id).maybeSingle(); member = data || { display_name: (user.user_metadata?.full_name || user.email || "Reader").split(" ")[0] }; }
     paintBtn(); paintNotes();
     document.dispatchEvent(new Event("sulyap:member"));

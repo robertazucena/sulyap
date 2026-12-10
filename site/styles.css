@@ -472,8 +472,15 @@ header.top{view-transition-name:site-header}
 @media (prefers-reduced-motion:reduce){.shr[open]{animation:none}}
 /* poll: the chosen check is Sulyap yellow (dark tick for contrast) */
 .vt-card:has(.vt-in:checked) .vt-tick,.vt-row:has(.vt-in:checked) .vt-box{background:var(--mango);color:#111;box-shadow:none}
-/* account menu: owner dashboard link (editors only) */
-.m-dash{display:block;margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--paper);font-weight:700;text-decoration:none}
-.m-dash small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:color-mix(in srgb,var(--paper) 72%,transparent)}
-.m-dash::after{content:" →";color:var(--mango)}
-.m-dash:hover{background:color-mix(in srgb,var(--ink) 88%,var(--mango))}
+/* account panel: editor tools (editors only) */
+.m-ed{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.m-ed p{margin:0 0 6px;font:700 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.m-ed a{display:flex;align-items:center;gap:12px;margin:0 -10px;padding:10px;border-radius:12px;color:var(--ink);text-decoration:none;transition:background-color .15s}
+.m-ed a:hover,.m-ed a:focus-visible{background:var(--field)}
+.m-ed a::after{content:"";width:7px;height:7px;margin:0 4px 0 auto;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none}
+.m-ed svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;padding:8px;box-sizing:content-box;border-radius:10px;background:var(--field)}
+.m-ed a:hover svg{background:var(--raised)}
+.m-ed span{display:flex;flex-direction:column;font:600 15px/1.25 var(--display);min-width:0}
+.m-ed small{font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.m-ed b{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:var(--mango);color:#111;font:700 12px/1 var(--display);font-variant-numeric:tabular-nums}
+.m-ed a:has(b)::after{margin-left:6px}
