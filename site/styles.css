@@ -184,3 +184,9 @@ html.pl-on{overflow:hidden}
   .slide p{display:none}
   .slide h1{font-size:30px;line-height:1;margin:8px 0 12px;max-width:none}
 }
+
+/* Who covered it: logo pinned top-left of each row, tighter text */
+.lede-cov li{align-items:flex-start}
+.lede-cov li>span{line-height:1.2;min-width:0}
+.lede-cov b{line-height:1.2}
+.lede-cov small{display:block;line-height:1.25;margin-top:2px}
