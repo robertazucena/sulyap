@@ -41,7 +41,7 @@ nav.main a{transition:color .25s var(--ease-ui),background-color var(--t-ui) var
 .outlets i,.lede-cov i,.src i{border-radius:10px}
 .lede-cov i{border-radius:8px}
 .stack i{border-radius:7px}
-i.logo{overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+i.logo{order:0;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 i.logo img{width:100%;height:100%;object-fit:cover;display:block}
 /* the publisher name is a plain text link, not a chip button */
 .outlets a.pub-link,.lede-cov a.pub-link{border:0;padding:0;background:none;border-radius:0;white-space:normal;font-size:inherit;color:inherit;
@@ -176,3 +176,11 @@ html.pl-on{overflow:hidden}
    so selecting a story never changes the list height (no push-down of the hero or the page) */
 .chap small{max-height:none;opacity:0;transition:opacity .3s}
 .chap.on small{opacity:1}
+
+/* phones: the hero slideshow shows the photo, not a wall of text: no description, a smaller
+   headline, and a deeper black gradient from the bottom so the words stay readable on any photo */
+@media (max-width:600px){
+  .slide:after{background:linear-gradient(180deg,rgba(0,0,0,.4) 0,transparent 20%,transparent 35%,rgba(0,0,0,.6) 55%,rgba(5,5,6,.97) 100%)}
+  .slide p{display:none}
+  .slide h1{font-size:30px;line-height:1;margin:8px 0 12px;max-width:none}
+}
