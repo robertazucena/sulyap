@@ -61,8 +61,9 @@
   const voters = (id) => P.ballots[id] || 0;
   const bench = (id) => !SAMPLE && voters(id) < BENCH_MIN;   // still showing the Pulse Asia starting point
   const readerPct = (c) => { if (bench(c.position_id)) return +c.ref_pct || 0; const n = voters(c.position_id); return n ? ((P.votes[c.id] || 0) / n) * 100 : 0; };
-  const basis = (p) => SAMPLE ? ""
-    : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
+  //const basis = (p) => SAMPLE ? ""
+  //  : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
+  const basis = () => "";
   // the member count appears once a race has 1,000 real votes; until then, percentages only
   const COUNT_MIN = 1000;
   const count = (id) => { const n = (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
