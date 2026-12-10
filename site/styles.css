@@ -491,3 +491,4 @@ header.top{view-transition-name:site-header}
 .m-check b{font:600 14px/1.25 var(--display)}
 .m-next{margin:2px 0 0;font:400 12.5px/1.5 var(--display);color:var(--muted)}
 .m-next b{color:var(--ink);font-weight:600}
+.m-next a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}

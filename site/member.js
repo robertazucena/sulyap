@@ -54,6 +54,7 @@
         <label class="m-check"><input type="checkbox" name="brief" checked><span><b>Send me the morning briefing</b><small>The day's top stories in your inbox after 6 AM. Free; unsubscribe anytime.</small></span></label>
         <p class="m-err" hidden></p>
         <button class="act solid" type="submit">Create account</button>
+        <p class="m-next">By creating an account you agree to our <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. You must be 13 or older.</p>
         <p class="m-next"><b>Next:</b> we'll email you a link to confirm your account. If it isn't in your inbox within a minute, check <b>Spam</b> or <b>Promotions</b>.</p>
       </form>
       <p class="m-alt"><span>Already a member? <button type="button" data-m="signin">Sign in</button></span></p>`,
