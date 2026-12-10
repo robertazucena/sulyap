@@ -367,7 +367,7 @@ header.top:focus-within{transform:none}
   .vt-hero[data-state=min] .vt-full{display:none}
 }
 /* poll: where the bars come from (survey starting point / preview sample) */
-.vt-basis{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4;flex-basis:100%;}
+.vt-basis{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4;flex-basis:100%;display:none}
 .vt-sample{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--paper);font:700 11px/1.4 var(--display)}
 /* "See the full ballot": Sulyap yellow */
 .vt-full{background:var(--mango);color:var(--on-mango,#15171a);box-shadow:none}
