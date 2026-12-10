@@ -73,6 +73,25 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .gate h1{margin-bottom:10px}
 .btn{display:inline-block;margin-top:18px;font-weight:600;text-decoration:none;padding:11px 20px;border-radius:6px;background:var(--ink);color:var(--paper)}
 .skel{color:var(--muted)}
+/* loading: the page-turning paper from the site preloader (styles.css) */
+.pl-wait{min-height:60vh;display:grid;place-content:center;justify-items:center;gap:14px}
+.pl-word{display:flex;align-items:flex-start;gap:2px;font:800 15px/1 var(--display);letter-spacing:.14em}
+.pl-word svg{color:var(--mango);margin-top:-3px;width:9px;height:9px}
+.pl-cap{font:500 11px/1 var(--display);color:var(--muted);letter-spacing:.01em}
+.pl-paper{position:relative;width:112px;height:76px;display:grid;grid-template-columns:1fr 1fr;perspective:900px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.1))}
+.pl-page{display:flex;flex-direction:column;gap:4px;padding:8px 7px;background:color-mix(in srgb,var(--paper) 92%,var(--ink) 8%);border:1px solid var(--line)}
+.pl-left{border-radius:4px 0 0 4px;border-right:0}
+.pl-right{border-radius:0 4px 4px 0}
+.pl-page i{display:block;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.pl-page i.s{width:62%}
+.pl-page i.pl-mast{height:5px;width:70%;background:var(--ink)}
+.pl-page i.pl-img{height:12px;background:color-mix(in srgb,var(--mango) 55%,transparent)}
+.pl-flip{position:absolute;left:50%;top:0;width:50%;height:100%;transform-origin:0 50%;transform-style:preserve-3d;animation:pl-turn 1.5s cubic-bezier(.6,.05,.3,1) infinite}
+.pl-flip .pl-page{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 4px 4px 0}
+.pl-flip .pl-back{transform:rotateY(180deg);border-radius:4px 0 0 4px}
+@keyframes pl-turn{0%,12%{transform:rotateY(0)}55%{box-shadow:0 0 30px rgba(0,0,0,.18)}88%,100%{transform:rotateY(-180deg)}}
+@media (prefers-reduced-motion:reduce){.pl-flip{animation:none}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-width:560px){.bars .n{display:none}.bars li.today .n{display:block}.bars .d{display:none}.bars li:first-child .d,.bars li:last-child .d{display:block}.bars li{padding-bottom:22px}.tile b{font-size:34px}.back{display:none}}
 /* page transitions: same as the main site (styles.css). Cross-page links fade and rise in, header stays put */
@@ -92,7 +111,13 @@ header.top{view-transition-name:site-header}
   <span class="sp"></span>
   <a class="back" href="/">Back to the site</a>
 </header>
-<main id="main"><p class="skel">Loading…</p></main>
+<main id="main"><div class="pl-wait" role="status"><span class="vh">Loading the dashboard</span><div class="pl-paper" aria-hidden="true">
+    <div class="pl-page pl-left"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>
+    <div class="pl-page pl-right"><i class="pl-mast"></i><i></i><i class="s"></i><i></i><i class="pl-img"></i><i></i><i class="s"></i></div>
+    <div class="pl-flip"><div class="pl-page pl-front"><i class="pl-mast"></i><i></i><i></i><i class="s"></i><i class="pl-img"></i><i></i></div><div class="pl-page pl-back"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i class="s"></i><i></i><i></i></div></div>
+  </div>
+  <div class="pl-word" aria-hidden="true"><b>SULYAP</b><svg width="12" height="12" viewBox="0 0 14 14"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></div>
+  <div class="pl-cap" aria-hidden="true">Turning to today’s front page</div></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>

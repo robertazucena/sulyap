@@ -286,7 +286,7 @@ header.top:focus-within{transform:none}
 .vt-page .vt-form[data-pos=senator] .vt-actions{position:sticky;bottom:16px;z-index:5;background:var(--raised);box-shadow:0 0 0 1px var(--line),0 14px 34px -14px #00000059}
 
 /* full ballot page */
-.vt-page{padding:34px 0 80px;max-width:1080px}
+.vt-page{padding:34px 0 80px}
 .vt-head h1{font:800 44px/1 var(--display);letter-spacing:-.02em;margin:0 0 14px}
 .vt-head>p{max-width:62ch;font-size:16px;line-height:1.55;margin:0 0 14px}
 .vt-join{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
@@ -335,10 +335,10 @@ header.top:focus-within{transform:none}
 @media (max-width:600px){.vt-page .vt-cards{grid-template-columns:1fr 1fr}}
 .vt-card .vt-bar{width:100%;margin:2px 0 3px}
 /* poll photo hierarchy: President largest, then Vice President, then Senators */
-.vt-page .vt-form[data-pos=president] .vt-cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.vt-page .vt-form[data-pos=president] .vt-cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .vt-form[data-pos=president] .vt-who b{font-size:17px}
 .vt-form[data-pos=president] .vt-card{padding:12px 12px 14px}
-.vt-page .vt-form[data-pos=vp] .vt-cards{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.vt-page .vt-form[data-pos=vp] .vt-cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .vt-form[data-pos=vp] .vt-card .vt-ini{font-size:24px}
 .vt-hero .vt-form[data-pos=president] .vt-cards{grid-auto-columns:minmax(158px,1fr)}
 .vt-hero .vt-form[data-pos=vp] .vt-cards{grid-auto-columns:minmax(138px,1fr)}
@@ -493,3 +493,39 @@ header.top{view-transition-name:site-header}
 .m-next{margin:2px 0 0;font:400 12.5px/1.5 var(--display);color:var(--muted)}
 .m-next b{color:var(--ink);font-weight:600}
 .m-next a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- regions: the title is the region switch, places are a text index below */
+.rvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rtabs{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px clamp(18px,2.4vw,34px);margin:0 0 16px;padding-bottom:12px}
+.rtab{font:800 clamp(40px,6vw,72px)/.95 var(--display);font-stretch:66%;color:color-mix(in srgb,var(--ink) 24%,var(--paper));text-decoration:none;transition:color .2s cubic-bezier(.22,1,.36,1)}
+.rtab:hover{color:color-mix(in srgb,var(--ink) 60%,var(--paper))}
+.rtab[aria-current=page]{color:var(--ink)}
+.rtab sup{font:600 14px/1 var(--display);font-stretch:100%;color:var(--muted);vertical-align:top;margin-left:5px;position:relative;top:.35em}
+.rtab:not([aria-current=page]) sup{color:color-mix(in srgb,var(--ink) 30%,var(--paper))}
+.rtabs-bar{position:absolute;left:0;bottom:0;height:4px;width:0;border-radius:2px;background:var(--ink);transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.rtabs:not(.ready) .rtab[aria-current=page]{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:12px}
+.rplaces{display:flex;align-items:baseline;gap:20px;padding:14px 0;margin-bottom:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rplaces-lbl{flex:none;font:700 14px/1.6 var(--display);color:var(--ink)}
+.rplaces-list{display:flex;flex-wrap:wrap;gap:6px 22px}
+.rplace{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;font:500 15px/1.6 var(--display);color:var(--muted);text-decoration:none;transition:color .15s}
+.rplace small{display:inline-block;font-size:12px;font-weight:600;margin-left:5px;color:color-mix(in srgb,var(--ink) 35%,var(--paper));font-variant-numeric:tabular-nums}
+.rplace:hover{color:var(--ink)}
+.rplace[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.rplace[aria-pressed=true] small{color:var(--muted)}
+@media (max-width:600px){.rtabs{flex-wrap:nowrap;gap:0 clamp(12px,4vw,18px)}.rtab{font-size:clamp(26px,8.6vw,40px)}.rtab sup{font-size:11px;margin-left:3px}
+  .rplaces{flex-direction:column;gap:10px}.rplaces-list{gap:8px 18px}}
+@media (prefers-reduced-motion:reduce){.rtabs-bar,.rtab{transition:none!important}}
+
+/* poll header: the bars legend sits in a right column, level with the description, right edge on the race tabs */
+@media (min-width:900px){
+  .vt-head{display:grid;grid-template-columns:minmax(0,62ch) minmax(240px,340px);justify-content:space-between;column-gap:56px;align-items:end}
+  .vt-head>h1{grid-column:1/-1}
+  .vt-head>p{grid-column:1;grid-row:2}
+  .vt-head .vt-cta{display:contents}
+  .vt-head .vt-join{grid-column:1;grid-row:3;margin-top:6px}
+  .vt-head .vt-key{grid-column:2;grid-row:2;align-self:end;margin:0 0 14px;max-width:none}
+}
+/* voted check on the race tabs: Sulyap yellow */
+.vt-done{background:var(--mango);color:#111}
+/* the bars legend: a bordered box */
+.vt-head .vt-key{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}

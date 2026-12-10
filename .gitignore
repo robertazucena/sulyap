@@ -6,3 +6,4 @@ supabase/.branches/
 node_modules/
 .wrangler/
 tools/.cache/
+.claude/settings.local.json

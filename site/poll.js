@@ -63,9 +63,10 @@
   const readerPct = (c) => { if (bench(c.position_id)) return +c.ref_pct || 0; const n = voters(c.position_id); return n ? ((P.votes[c.id] || 0) / n) * 100 : 0; };
   const basis = (p) => SAMPLE ? ""
     : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
-  // the member count appears once a race has 1,000 real votes; until then, percentages only
+  // the member count appears once a race has 1,000 real votes; until then, percentages only.
+  // Local and preview copies count the sample too, so the line can be seen (e.g. 31,200 Sulyap members voted).
   const COUNT_MIN = 1000;
-  const count = (id) => { const n = (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
+  const count = (id) => { const n = SAMPLE ? voters(id) : (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
   const fmt = (n) => (n > 0 && n < 1 ? n.toFixed(1) : Math.round(n)) + "%";
   const saved = (id) => new Set(P.mine[id] || []);
   const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -146,14 +147,14 @@
     const state = heroState(), races = P.ok ? P.positions.filter((p) => BIG.has(p.id) && cands(p.id).length) : [];
     if (!stage || state === "closed" || !races.length) { el?.remove(); return; }
     if (!races.some((p) => p.id === heroRace)) heroRace = races[0].id;
-    if (!el) { el = document.createElement("aside"); el.id = "pollhero"; el.className = "vt-hero"; el.setAttribute("aria-label", "2028 reader poll"); stage.before(el); }
+    if (!el) { el = document.createElement("aside"); el.id = "pollhero"; el.className = "vt-hero"; el.setAttribute("aria-label", "2028 unofficial reader poll"); stage.before(el); }
     el.dataset.state = state;
     const acts = (min) => `<div class="vt-hacts"><a class="vt-full" href="#/poll">${ICON.expand}<span>See the full ballot, including Senators</span></a>
       ${min ? `<button type="button" class="vt-ic" data-ph="open" aria-label="Open the poll" aria-expanded="false">${ICON.up}</button>`
             : `<button type="button" class="vt-ic" data-ph="min" aria-label="Minimise the poll" aria-expanded="true">${ICON.min}</button>`}
       <button type="button" class="vt-ic" data-ph="closed" aria-label="Close the poll">${ICON.x}</button></div>`;
     if (state === "min") {
-      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><b>2028 reader poll</b><span>Tap to vote.</span></button>${acts(true)}</div>`;
+      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><b>2028 unofficial reader poll</b><span>Tap to vote.</span></button>${acts(true)}</div>`;
       return;
     }
     const p = pos(heroRace);
@@ -162,7 +163,7 @@
             ${count(p.id) ? `<p class="vt-meta">${count(p.id)}</p>` : ""}</div>${acts(false)}</div>
           ${races.length > 1 ? `<div class="vt-tabs" role="tablist" aria-label="Race">${races.map((r) => `<button type="button" role="tab" data-race-tab="${r.id}" aria-selected="${r.id === heroRace}">${esc(r.name)}</button>`).join("")}</div>` : ""}
           <div class="vt-hbody" data-race="${p.id}">${race(p, { hero: true })}</div>
-          <p class="vt-fine">Unofficial and not a scientific survey: only signed-in Sulyap members vote. <a href="#/poll">How this works</a></p>`;
+          <p class="vt-fine">Unofficial count and not a scientific survey: only signed-in Sulyap members vote. <a href="#/poll">How this works</a></p>`;
 
   }
 
@@ -171,14 +172,14 @@
   function paintPage() {
     const el = $("#pollpg"); if (!el) return;
     el.removeAttribute("aria-busy");
-    if (!P.ok) { el.innerHTML = `<h1>2028 reader poll</h1><p class="vt-empty">The poll isn’t open yet. Check back soon.</p>`; return; }
+    if (!P.ok) { el.innerHTML = `<h1>2028 unofficial reader poll</h1><p class="vt-empty">The poll isn’t open yet. Check back soon.</p>`; return; }
     const ref = P.positions.find((p) => p.ref_label);
     const status = (p) => saved(p.id).size ? `<span class="vt-done">${ICON.check}<span class="sr">voted</span></span>` : "";
     const credits = P.cands.map((c) => c.person_key && window.SULYAP_POLL_PHOTOS?.[c.person_key]).filter((v, i, a) => v && a.indexOf(v) === i);
-    el.innerHTML = `<header class="vt-head"><h1>2028 reader poll</h1>
+    el.innerHTML = `<header class="vt-head"><h1>2028 unofficial reader poll</h1>
         <p>Who would you vote for in May 2028? Choose one President, one Vice President and up to 12 Senators. Save each race on its own, and change your vote anytime until the poll closes.</p>
         <div class="vt-cta">${M.member ? "" : `<p class="vt-join"><button type="button" class="act solid" data-join>Sign in or join to vote</button><span>Free. Only members can vote, one ballot each.</span></p>`}
-        <dl class="vt-key"><div><dt><i class="vt-sw rd"></i>The bars</dt><dd>Share of Sulyap members who chose each name. Unofficial and not a scientific survey.</dd></div>
+        <dl class="vt-key"><div><dt><i class="vt-sw rd"></i>The bars</dt><dd>Share of Sulyap members who chose each name. Unofficial count and not a scientific survey.</dd></div>
 </dl></div>
 
 </header>
