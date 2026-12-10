@@ -319,9 +319,11 @@
         let back = null; try { back = sessionStorage.getItem("sulyap-return"); sessionStorage.removeItem("sulyap-return"); } catch {}
         if (location.search || back) history.replaceState(null, "", location.pathname + (back || location.hash));
         if (back && typeof route === "function") route();
-        if (event === "SIGNED_IN" && was === undefined) {
+        if (!was) {
           // an account made in the last week: poll.js may invite them to vote (and says welcome if it doesn't)
-          // (once per device: supabase also reports SIGNED_IN when a saved session loads)
+          // not keyed to the SIGNED_IN event: coming back from Google/an email link, supabase reports
+          // INITIAL_SESSION first and SIGNED_IN second, and by then `was` is already this user, so the
+          // invite never fired. Once per device is kept by the localStorage key below.
           const fresh = Date.now() - new Date(user.created_at) < 7 * 864e5, key = "sulyap-welcomed-" + user.id;
           let welcomed = true; try { welcomed = !!localStorage.getItem(key); localStorage.setItem(key, "1"); } catch {}
           if (fresh && !welcomed) document.dispatchEvent(new CustomEvent("sulyap:joined", { detail: { id: user.id, name: member.display_name } }));

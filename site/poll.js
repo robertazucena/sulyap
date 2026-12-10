@@ -276,4 +276,9 @@
     } else if (typeof toast === "function") toast(`Welcome, ${String(e.detail.name).replace(/\.$/, "")}.`);
   });
   refresh();
+  // preview: open the site with ?invite to see the vote invite now, whoever you are (nothing is saved)
+  if (new URLSearchParams(location.search).has("invite")) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    loading.then(() => M.open("invite", inviteHero()));
+  }
 })();
