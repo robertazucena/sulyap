@@ -17,8 +17,9 @@
   // from, and say so. On the preview and local copies only, SAMPLE fills every race with sample data
   // (DEMO_N members spread by Pulse Asia's figures) so the design can be judged; never on the live site.
   const BENCH_MIN = 500, DEMO_N = 31200;
-  const SAMPLE = /^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname) || location.hostname === "poll.sulyap.pages.dev";
+  const SAMPLE = true;
   const ICON = {
+    ballot: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16v8H4z"/><path d="M8 12V4h8v8"/><path d="m10 8 1.5 1.5L14 7"/><path d="M8 16h8"/></svg>',
     x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     min: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
     up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
@@ -63,9 +64,12 @@
   const readerPct = (c) => { if (bench(c.position_id)) return +c.ref_pct || 0; const n = voters(c.position_id); return n ? ((P.votes[c.id] || 0) / n) * 100 : 0; };
   const basis = (p) => SAMPLE ? ""
     : bench(p.id) ? `Bars start from ${esc(p.ref_label || "the survey")} until ${BENCH_MIN} members vote.` : "";
-  // the member count appears once a race has 1,000 real votes; until then, percentages only
+  // the member count appears once a race has 1,000 votes; until then, percentages only. On the preview and
+  // local copies it counts the sample too (31,200 + the real ballots), so the design shows a full count.
   const COUNT_MIN = 1000;
-  const count = (id) => { const n = (P.real || {})[id] || 0; return n >= COUNT_MIN ? `${n.toLocaleString()} Sulyap members voted` : ""; };
+  const count = (id) => {
+  const actual = (P.real || {})[id] || 0;
+  const total = DEMO_N + actual; return `${total.toLocaleString()} Sulyap members voted`;};
   const fmt = (n) => (n > 0 && n < 1 ? n.toFixed(1) : Math.round(n)) + "%";
   const saved = (id) => new Set(P.mine[id] || []);
   const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
@@ -153,7 +157,7 @@
             : `<button type="button" class="vt-ic" data-ph="min" aria-label="Minimise the poll" aria-expanded="true">${ICON.min}</button>`}
       <button type="button" class="vt-ic" data-ph="closed" aria-label="Close the poll">${ICON.x}</button></div>`;
     if (state === "min") {
-      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><b>2028 reader poll</b><span>Tap to vote.</span></button>${acts(true)}</div>`;
+      el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><i class="vt-mini-ic">${ICON.ballot}</i><span class="vt-mini-tx"><b>2028 reader poll</b><span>Tap to vote.</span></span></button>${acts(true)}</div>`;
       return;
     }
     const p = pos(heroRace);

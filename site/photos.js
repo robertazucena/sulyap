@@ -357,6 +357,32 @@ window.SULYAP_ASSIGN = (stories) => {
   const topicOf = (t) => { for (const [g, r] of topics) if (r.test(t)) return g; return null; };
   const BALL = /basketball|gilas|fiba|\bnba\b|\bpba\b|uaap|ncaa|cager|hoops|\b\d{2,3}-\d{2,3}\b|spurs|lakers|celtics|warriors|grizzlies|bulls|knicks|nets|heat\b|bucks|nuggets|suns|clippers|rockets|thunder|cavaliers|mavericks|kings\b|magic\b|hawks|hornets|pistons|pacers|raptors|wizards|jazz|blazers|timberwolves|pelicans|76ers|sixers|ginebra|beermen|tnt tropang|magnolia|meralco bolts/i;
   const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
+  // Sports: the story's own sport, read from its headline, summary and first paragraph (the newsroom's
+  // scene list has only "court" and "track", so tennis, football or golf used to get a running track).
+  // First match wins, so the specific sports come before the words several share ("court", "match").
+  const SPORT_OF = [
+    ["sp_pickleball", /pickleball/],
+    ["sp_esports", /e-?sports|\bmlbb\b|mobile legends|valorant|dota|league of legends|\bmpl\b/],
+    ["sp_chess", /\bchess\b|grandmaster|\bfide\b/],
+    ["sp_billiards", /billiard|snooker|\bpool player|nine-ball|9-ball|ten-ball/],
+    ["sp_golf", /\bgolf|\bpga\b|\blpga\b|birdie|bogey|fairway|\bputt/],
+    ["sp_tennis", /tennis|\beala\b|\batp\b|\bwta\b|grand slam|wimbledon|roland garros|australian open|us open|\bitf\b/],
+    ["sp_volleyball", /volleyball|\bpvl\b|\bmpva\b|spikers|\bspike|\bsetter\b|\bvnl\b/],
+    ["sp_baseball", /baseball|softball|\bmlb\b|hataw|home run|\binning/],
+    ["sp_football", /football|soccer|futsal|\bfifa\b|filipinas|azkals|champions league|premier league|la liga|\buefa\b|\bfc\b|\bpfl\b|striker|goalkeeper/],
+    ["sp_boxing", /boxing|boxer|\bbout\b|knockout|\bwbc\b|\bwba\b|\bibf\b|\bwbo\b|pacquiao|featherweight|flyweight|bantamweight/],
+    ["sp_martial", /\bmma\b|\bufc\b|one championship|jiu-?jitsu|judo|taekwondo|karate|wushu|arnis|muay thai|wrestl/],
+    ["sp_swimming", /swim|aquatic|diving\b|freestyle|butterfly|backstroke|breaststroke/],
+    ["sp_cycling", /cycling|cyclist|\btour of\b|\bpeloton|criterium|\bbmx\b/],
+    ["sp_motorsport", /formula one|\bf1\b|grand prix|motorsport|\bmotogp\b|rally|racing driver|nascar|karting/],
+    ["sp_athletics", /athletics|track and field|marathon|sprint|pole vault|\bobiena\b|hurdles|long jump|high jump|\bpatafa\b/],
+  ];
+  const sportOf = (s) => {
+    const t = [s.title, s.dek, (s.brief || [])[0]].join(" ").toLowerCase();
+    const hit = SPORT_OF.find(([, r]) => r.test(t));
+    return hit ? hit[0] : BALL.test(s.title || "") || BALL.test(t) ? "sp_basketball" : null;
+  };
+  const SPORT_NEAR = ["sp_arena", "court", "track"];
   const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
     bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
   const pick = (s) => {
@@ -368,8 +394,11 @@ window.SULYAP_ASSIGN = (stories) => {
       const free = sub && (pools[`s:${sub}`] || []).find(ok);
       if (free) return free;
     }
+    const sp = sports ? sportOf(s) : null;
+    // a sport with no free photo left reuses its own sport's least-used photo before any other sport's
+    if (sp && pools[sp]?.length) return pools[sp].find(ok) || [...pools[sp]].sort((a, b) => (used.get(a) || 0) - (used.get(b) || 0))[0];
     const k = sports && BALL.test(t) ? "court" : keyOf(s);
-    for (const g of [k, ...(near[k] || []), "city", "civic"]) {
+    for (const g of [...(sports ? SPORT_NEAR : []), k, ...(near[k] || []), "city", "civic"]) {
       const free = (pools[g] || []).find(ok);
       if (free) return free;
     }
@@ -384,7 +413,8 @@ window.SULYAP_ASSIGN = (stories) => {
     origUse.set(orig(key), (origUse.get(orig(key)) || 0) + 1);
     const p = all[key];
     // onTopic: the photo shows the story's person or subject; otherwise wiki-photos.js looks on Wikipedia
-    out[s.id] = { ...p, key, url: p.src, srcset: srcsetOf(p.src), credit: `${p.by} / ${p.site}`, onTopic: key.startsWith("s_") };
+    out[s.id] = { ...p, key, url: p.src, srcset: srcsetOf(p.src), credit: `${p.by} / ${p.site}`, onTopic: key.startsWith("s_"),
+      sport: s.topic === "sports" ? sportOf(s) : null }; // wiki-photos.js uses the sport to check its finds
   }
   return out;
 };

@@ -46,6 +46,7 @@
       updates: (r.updates || []).map((u) => [minsAgo(u.at), u.body]),
       // [outlet name, minutes since the outlet published, link to the outlet's own article]
       outlets: (r.outlets || []).map((o) => [o.outlet, minsAgo(o.at), o.url]),
+      photoChecked: !!r.photo_checked, // the newsroom has looked for this story's photo (stories.photo)
     }));
     for (const st of stories) for (const [name] of st.outlets) if (!outlets[name]) outlets[name] = ["#475569", "News outlet", "National"];
     const now = [...stories]
@@ -54,6 +55,8 @@
       .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: `#/story/${s.id}` }));
     // one unique representative photo per story (photos.js); credits on #/credits
     const photos = window.SULYAP_ASSIGN ? SULYAP_ASSIGN(stories) : {};
+    // the newsroom's own find comes first: player, game, moment or team for sports; the person for entertainment
+    for (const r of rows) if (r.photo?.url) photos[r.id] = { ...photos[r.id], ...r.photo, srcset: "", wiki: true, onTopic: true };
     return { stories, outlets, now, photos };
   }
 

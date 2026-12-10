@@ -1,7 +1,8 @@
 // Sulyap newsroom job (Supabase Edge Function, Deno).
 //   POST /functions/v1/newsroom?step=collect  -> read every active RSS feed, store new items (headline, short summary, link)
 //   POST /functions/v1/newsroom?step=draft    -> free grouping by headline similarity, then one small Claude call per group
-//   POST /functions/v1/newsroom               -> both, in that order
+//   POST /functions/v1/newsroom?step=photos   -> find and save photos for published stories not yet checked (photos.ts)
+//   POST /functions/v1/newsroom               -> collect, then draft
 // Drafts land with status 'review' for an editor to approve, except AUTO_TOPICS (sports, entertainment), which are
 // published at once for now while those sections are thin; the site labels them "not yet reviewed by an editor"
 // (reviewed_at stays empty) and an editor can still correct or reject them.
@@ -10,6 +11,7 @@
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { findPhoto } from "./photos.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -17,7 +19,9 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const MODEL = Deno.env.get("DRAFT_MODEL") ?? "claude-haiku-5-5"; // cheapest; set DRAFT_MODEL to upgrade
 
 // Minimum gap between runs, so a stray or repeated call can't burn feeds or API credit.
-const MIN_GAP_MIN = { collect: 8, draft: 25 } as const;
+const MIN_GAP_MIN = { collect: 8, draft: 25, photos: 10 } as const;
+const PHOTO_TOPICS = ["sports", "ent"]; // the topics whose photo is always looked up (the others use site/photos.js first)
+const PHOTO_BUDGET_MS = 45_000; // per run: a story takes about 3 s (one Wikimedia request at a time)
 const DRAFTS_PER_RUN = 6; // Claude calls per run (one per story group)
 const DRAFTS_PER_DAY = 60; // rolling 24-hour cap
 const MAX_GROUP_ITEMS = 8; // items sent per group
@@ -294,6 +298,30 @@ async function draft(arc?: Archive) {
   };
 }
 
+// ---------------------------------------------------------------- photos
+
+// Newest unchecked stories first, so today's stories get their photo within a run or two; a story that
+// errors (Wikimedia busy) is left unchecked and tried again next run.
+async function photos() {
+  if (!(await claimRun("photos"))) return { skipped: "ran recently" };
+  const { data, error } = await db.from("stories").select("id,topic,title,dek,brief")
+    .eq("status", "published").in("topic", PHOTO_TOPICS).is("photo_checked_at", null)
+    .order("published_at", { ascending: false }).limit(25);
+  if (error) throw error;
+  const start = Date.now(), done: Record<string, string> = {};
+  for (const s of data ?? []) {
+    if (Date.now() - start > PHOTO_BUDGET_MS) break;
+    try {
+      const p = await findPhoto(s);
+      await db.from("stories").update({ photo: p, photo_checked_at: new Date().toISOString() }).eq("id", s.id);
+      done[s.id] = p ? p.tier : "none";
+    } catch (e) {
+      done[s.id] = "error: " + (e instanceof Error ? e.message : String(e));
+    }
+  }
+  return { checked: Object.keys(done).length, waiting: Math.max(0, (data?.length ?? 0) - Object.keys(done).length), stories: done };
+}
+
 // ---------------------------------------------------------------- entry
 
 const CORS = {
@@ -320,6 +348,7 @@ Deno.serve(async (req) => {
     const body: Record<string, unknown> = { by_editor: FORCE };
     if (step === "collect" || step === "all") body.collect = await collect();
     if (step === "draft" || step === "all") body.draft = await draft();
+    if (step === "photos") body.photos = await photos(); // its own 15-minute schedule (0020), never inside a long "all" run
     if (step === "archive") {
       // one past news day; only with the BACKFILL_TOKEN secret (never public, never on a schedule)
       const tok = Deno.env.get("BACKFILL_TOKEN");
