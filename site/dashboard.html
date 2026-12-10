@@ -170,7 +170,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
         <div class="panel"><h3>Countries</h3><p class="sub">Last 14 days</p>${list(v.countries, "No visits yet.")}</div>
         <div class="panel"><h3>Devices</h3><p class="sub">Phone, computer or tablet</p>${list((v.devices || []).map((x) => ({ ...x, name: ({ mobile: "Phone", desktop: "Computer", tablet: "Tablet" })[x.name] || x.name })), "No visits yet.")}</div>
       </div>` : `
-      <div class="note"><b>Visitor numbers aren't connected yet.</b>${vis.reason === "not connected" ? "Cloudflare is counting visits already; one setting links them to this page." : `Cloudflare didn't answer (${esc(vis.reason || vis.error || "unknown")}). Try again in a minute.`}</div>`}
+      <div class="note"><b>Visitor numbers aren't connected yet.</b>${vis.reason === "not connected" ? "Cloudflare is counting visits already; one setting links them to this page." : vis.reason === "token rejected" ? "Cloudflare didn't accept the saved token. Save just the token in Supabase as CF_API_TOKEN." : "Cloudflare didn't answer. Try again in a minute."}</div>`}
 
       <h2>Members</h2>
       <ul class="tiles">

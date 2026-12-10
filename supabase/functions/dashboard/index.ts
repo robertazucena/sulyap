@@ -6,7 +6,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ACCOUNT = "a4fc38dfcff1ca025682520be13bda8d"; // Cloudflare account (not secret)
 const SITE = "393aff1a1e99471bb0912b149c45d7d6";    // Web Analytics site tag for sulyap.co (not secret)
-const TOKEN = Deno.env.get("CF_API_TOKEN") ?? "";
+// accept a bare token, or a pasted "curl ... Authorization: Bearer <token>" line from Cloudflare's page
+const RAW = (Deno.env.get("CF_API_TOKEN") ?? "").trim();
+const TOKEN = (RAW.match(/Bearer\s+([A-Za-z0-9_\-.]+)/)?.[1] ?? RAW).replace(/^["']|["']$/g, "");
 const DAYS = 14;
 
 const cors = {
@@ -44,7 +46,10 @@ Deno.serve(async (req) => {
     });
     const body = await r.json();
     const acc = body?.data?.viewer?.accounts?.[0];
-    if (!acc) return json({ visitors: null, reason: body?.errors?.[0]?.message || `Cloudflare said ${r.status}` });
+    if (!acc) {  // never echo Cloudflare's message: it can quote the header that carries the token
+      console.error("cloudflare", r.status, JSON.stringify(body?.errors ?? []).slice(0, 300).replace(/Bearer\s+\S+/g, "Bearer ***"));
+      return json({ visitors: null, reason: r.status === 401 || r.status === 403 || /auth/i.test(JSON.stringify(body?.errors ?? "")) ? "token rejected" : "unavailable" });
+    }
     const pick = (rows: any[], key: string) => (rows || []).map((x) => ({ name: x.dimensions[key] || "Direct or unknown", visits: x.sum.visits }));
     return json({
       visitors: {
@@ -57,6 +62,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    return json({ visitors: null, reason: "unavailable" }, 500);
   }
 });
