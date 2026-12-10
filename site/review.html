@@ -154,6 +154,16 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
 .notes{background:var(--amber);border:1px solid var(--amber-line);border-radius:10px;padding:14px 16px;margin:22px 0 0}
 .notes h3{margin:0 0 6px;font:600 14px var(--sans);display:flex;align-items:center;gap:8px}
 .notes p{margin:0;font-size:13.5px;line-height:1.55;color:#3d3209}
+.stat{list-style:none;padding:18px 20px;border-bottom:1px solid var(--rule)}
+.stat b{display:block;font:700 34px/1 var(--sans);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:6px;font-weight:600}
+.stat small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.st-h{font:500 24px/1.25 var(--serif);margin:0 0 4px}
+.st-bars{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(14,1fr);gap:6px;height:220px;align-items:end}
+.st-bars li{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;padding-bottom:50px;position:relative}
+.st-bars i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:#e8b23a}
+.st-n{font-size:12px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.st-d{position:absolute;bottom:0;font-size:10.5px;color:var(--muted);white-space:nowrap;writing-mode:vertical-rl;transform:rotate(180deg);height:44px}
 .blank{display:grid;place-items:center;height:100%;color:var(--muted);text-align:center;padding:40px}
 .blank b{display:block;font:500 24px/1.25 var(--serif);color:var(--ink);margin-bottom:8px}
 
@@ -200,6 +210,7 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
     <button class="tab" role="tab" data-s="rejected" aria-selected="false">Rejected <span class="count" id="c-rejected"></span></button>
     <button class="tab" role="tab" data-s="inbox" aria-selected="false">Inbox <span class="count" id="c-inbox"></span></button>
     <button class="tab" role="tab" data-s="notes" aria-selected="false">Reader notes <span class="count" id="c-notes"></span></button>
+    <button class="tab" role="tab" data-s="stats" aria-selected="false">Stats</button>
   </nav>
   <div class="sp"></div>
   <span class="run hidden" id="run"></span>
@@ -248,6 +259,7 @@ const LISTS = {
   rejected: ["Rejected", "Drafts that will not run. Move one back if you change your mind."],
   inbox: ["Inbox", ""],
   notes: ["Reader notes", "Notes from members. Nothing appears on the site until you approve it."],
+  stats: ["Stats", "Sign-ups and reader activity. Times are Manila time."],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -323,10 +335,11 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = async () => {
 }));
 
 async function load(selectId) {
-  $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes");
+  $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes" || status === "stats");
   $("#qtitle").textContent = LISTS[status][0]; $("#qsub").textContent = LISTS[status][1];
   if (status === "inbox") return loadInbox(selectId);
   if (status === "notes") return loadNotes(selectId);
+  if (status === "stats") return loadStats();
   const order = status === "published" ? "published_at" : "created_at";
   const { data, error } = await sb.from("stories")
     .select("id,title,topic,region,created_at,published_at,draft_notes,articles(sources(name))")
@@ -502,7 +515,7 @@ document.addEventListener("keydown", async (e) => {
   const mod = e.metaKey || e.ctrlKey, typing = /textarea|input|select/i.test(document.activeElement.tagName);
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
   if (mod && e.key === "Enter" && $("#publish")) { e.preventDefault(); decide("published"); return; }
-  if (typing || mod || !current || status === "inbox" || status === "notes") return;
+  if (typing || mod || !current || status === "inbox" || status === "notes" || status === "stats") return;
   if (e.key === "j" || e.key === "k") {
     const idx = items.findIndex((s) => s.id === current.id), to = items[idx + (e.key === "j" ? 1 : -1)];
     if (to) { if (dirty) await save(true); open(to.id); document.querySelector(`.q[data-id="${to.id}"]`)?.scrollIntoView({ block: "nearest" }); }
@@ -554,6 +567,33 @@ function openNote(id) {
     await sb.from("reader_notes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("user_id", n.user_id).eq("status", "pending");
     toast("Blocked. Their waiting notes were rejected and they can't post again."); await counts(); loadNotes();
   };
+}
+
+/* ---------------- stats ---------------- */
+async function loadStats() {
+  current = null;
+  $("#list").innerHTML = ""; $("#page").innerHTML = '<div class="blank"><div><b>Counting…</b></div></div>';
+  const { data: d, error } = await sb.rpc("desk_stats");
+  if (error || !d) { $("#page").innerHTML = '<div class="blank"><div><b>Couldn\'t load the stats.</b>Check your connection and open the tab again.</div></div>'; return; }
+  const n = (x) => Number(x || 0).toLocaleString("en-PH");
+  const tile = (big, label, sub) => `<li class="stat"><b>${n(big)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</li>`;
+  $("#list").innerHTML = [
+    tile(d.members_today, "Sign-ups today"),
+    tile(d.members_week, "Sign-ups, last 7 days"),
+    tile(d.members_total, "Members in total", `${n(d.members_verified)} confirmed their email`),
+    tile(d.voters, "Members who voted in the poll"),
+    tile(d.briefing_total, "Morning briefing subscribers", `${n(d.briefing_week)} new in the last 7 days`),
+  ].join("");
+  const days = d.daily || [], max = Math.max(1, ...days.map((x) => x.n));
+  const dayName = (iso) => new Date(iso + "T00:00:00+08:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+  $("#page").innerHTML = `<div class="sheet">
+    <h2 class="st-h">New members per day</h2>
+    <p class="hint" style="font-size:14px">Last 14 days. Today is on the right.</p>
+    <ol class="st-bars">${days.map((x) => `<li title="${dayName(x.day)}: ${x.n} sign-up${x.n === 1 ? "" : "s"}"><span class="st-n">${x.n || ""}</span><i style="height:${Math.round((x.n / max) * 150)}px"></i><span class="st-d">${dayName(x.day)}</span></li>`).join("")}</ol>
+    <h2 class="st-h" style="margin-top:36px">Visitors</h2>
+    <p style="font-size:15px;line-height:1.6">Visits, page views, top stories and where readers come from are in Cloudflare Web Analytics. It counts visits without cookies and without tracking individual people.</p>
+    <p><a class="btn" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Open visitor analytics</a></p>
+  </div>`;
 }
 
 /* ---------------- inbox ---------------- */
