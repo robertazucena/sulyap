@@ -158,7 +158,7 @@
     }
     const p = pos(heroRace);
     el.innerHTML = `<div class="vt-htop"><div><h2>Who’s your pick for ${esc(p.name)} in 2028?</h2>
-        ${count(p.id) ? `<p class="vt-meta">${count(p.id)}</p>` : ""}${basis(p) ? `<p class="vt-basis"></p>` : ""}</div>${acts(false)}</div>
+        ${count(p.id) ? `<p class="vt-meta">${count(p.id)}</p>` : ""}</div>${acts(false)}</div>
       ${races.length > 1 ? `<div class="vt-tabs" role="tablist" aria-label="Race">${races.map((r) => `<button type="button" role="tab" data-race-tab="${r.id}" aria-selected="${r.id === heroRace}">${esc(r.name)}</button>`).join("")}</div>` : ""}
       <div class="vt-hbody" data-race="${p.id}">${race(p, { hero: true })}</div>
       <p class="vt-fine">Unofficial and not a scientific survey: only signed-in Sulyap members vote. <a href="#/poll">How this works</a></p>`;
