@@ -272,6 +272,7 @@
     const voted = Object.keys(P.mine || {}).length > 0;
     if (!seen && !voted && P.ok && P.positions.some((p) => p.open)) {
       try { localStorage.setItem(key, "1"); } catch {}
+      await window.SULYAP_SHOWN;  // after the preloader, over the page (motion.js)
       M.open("invite", inviteHero());
     } else if (typeof toast === "function") toast(`Welcome, ${String(e.detail.name).replace(/\.$/, "")}.`);
   });
@@ -279,6 +280,9 @@
   // preview: open the site with ?invite to see the vote invite now, whoever you are (nothing is saved)
   if (new URLSearchParams(location.search).has("invite")) {
     history.replaceState(null, "", location.pathname + location.hash);
-    loading.then(() => M.open("invite", inviteHero()));
+    // open it even if the poll data fails to load (then without the photo banner)
+    const show = () => { let hero = ""; try { hero = inviteHero(); } catch {} M.open("invite", hero); };
+    const after = () => Promise.resolve(window.SULYAP_SHOWN).then(show);
+    loading.then(after, after);
   }
 })();

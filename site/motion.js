@@ -54,6 +54,11 @@
   if (view) new MutationObserver(scan).observe(view, { childList: true });
   scan();
 
+  // window.SULYAP_SHOWN resolves once the preloader has gone and the page is on screen (right away if
+  // there is no preloader); poll.js waits for it so its welcome popup opens over the content, not the preloader
+  let shown; window.SULYAP_SHOWN = new Promise((r) => (shown = r));
+  if (!pl) shown();
+
   // Preloader: at least one full page turn, until the front page has rendered (6 s at most)
   if (pl) {
     document.documentElement.classList.add("pl-on");
@@ -64,7 +69,7 @@
         pl.classList.add("out");
         document.documentElement.classList.remove("pl-on");
         setTimeout(release, RM ? 0 : 450); // the screen fades out first, then the components come in
-        setTimeout(() => pl.remove(), 600);
+        setTimeout(() => { pl.remove(); shown(); }, 600);
       }, Math.max(0, (RM ? 300 : 1500) - (performance.now() - t0)));
     };
     const ready = () => view && view.children.length && (!window.SULYAP_LIVE || window.SULYAP_LIVE.stories);
