@@ -22,7 +22,11 @@ a{color:inherit}
 .logo{display:flex;align-items:flex-start;text-decoration:none}
 .logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
 .logo svg{color:var(--mango);margin:-6px 0 0 -1px}
-.top .what{font:italic 400 18px var(--serif);color:var(--muted)}
+.switch{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--field);white-space:nowrap}
+.switch a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font:600 13.5px/1 var(--display);color:var(--muted);text-decoration:none;transition:background-color .15s,color .15s}
+.switch a:hover{color:var(--ink)}
+.switch a[aria-current=page]{background:var(--raised);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.switch i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--mango);color:#111;font:700 11px/18px var(--display);text-align:center}
 .top .sp{flex:1}
 .back{font-weight:600;font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--field)}
 .back:hover{background:var(--line)}
@@ -70,13 +74,13 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn{display:inline-block;margin-top:18px;font-weight:600;text-decoration:none;padding:11px 20px;border-radius:999px;background:var(--ink);color:var(--paper)}
 .skel{color:var(--muted)}
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
-@media (max-width:560px){.bars .n{display:none}.bars li.today .n{display:block}.bars .d{display:none}.bars li:first-child .d,.bars li:last-child .d{display:block}.bars li{padding-bottom:22px}.tile b{font-size:34px}.top .what{display:none}}
+@media (max-width:560px){.bars .n{display:none}.bars li.today .n{display:block}.bars .d{display:none}.bars li:first-child .d,.bars li:last-child .d{display:block}.bars li{padding-bottom:22px}.tile b{font-size:34px}.back{display:none}}
 </style>
 </head>
 <body>
 <header class="top">
   <a class="logo" href="/" aria-label="Sulyap home"><b>SULYAP</b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></a>
-  <span class="what">Dashboard</span>
+  <nav class="switch" aria-label="Owner tools"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/review" id="deskLink">Editor desk</a></nav>
   <span class="sp"></span>
   <a class="back" href="/">Back to the site</a>
 </header>
@@ -141,6 +145,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
     const vToday = vdays.at(-1)?.visits || 0, v7 = vdays.slice(-7).reduce((a, x) => a + x.visits, 0), views7 = vdays.slice(-7).reduce((a, x) => a + x.views, 0);
     const updated = new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
 
+    if (waiting) $("#deskLink").insertAdjacentHTML("beforeend", `<i>${waiting}</i>`);
     document.title = waiting ? `(${waiting}) Dashboard · Sulyap` : "Dashboard · Sulyap";
     $("#main").innerHTML = `
       <h1>How Sulyap is doing</h1>
