@@ -9,7 +9,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const HOME = location.protocol.startsWith("http") ? location.origin + location.pathname : null; // sign-in links need the live site
-  let user = null, member = null;
+  let user = null, member = null, editor = false;
 
   // ---------- header button ----------
   const ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
@@ -77,6 +77,7 @@
         <button class="act" type="submit">Save name</button>
       </form>
       <ul class="m-list"><li>Saved stories and your theme follow you to every device.</li><li>Your notes appear after an editor reviews them.</li></ul>
+      ${editor ? '<a class="m-dash" href="/dashboard">Dashboard<small>Visitors, sign-ups and poll activity. Only editors see this.</small></a>' : ""}
       <p class="m-alt"><a href="#/saved" data-close>Saved stories</a><button type="button" data-signout>Sign out</button></p>`,
   };
 
@@ -236,7 +237,8 @@
 
   // ---------- session ----------
   async function setUser(u) {
-    user = u || null; member = null;
+    user = u || null; member = null; editor = false;
+    if (user) sb.rpc("is_editor").then(({ data }) => { editor = data === true; });
     if (user) { const { data } = await sb.from("members").select("display_name,theme,skin,banned").eq("user_id", user.id).maybeSingle(); member = data || { display_name: (user.user_metadata?.full_name || user.email || "Reader").split(" ")[0] }; }
     paintBtn(); paintNotes();
     document.dispatchEvent(new Event("sulyap:member"));

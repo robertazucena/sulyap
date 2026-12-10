@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard · Sulyap</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#14120e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fafafa;--raised:#fff;--field:#eff0f1;--ink:#15171a;--muted:#5d6168;--line:#e0e2e5;--mango:#e8b23a;
+  --display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Newsreader",Georgia,serif;color-scheme:light}
+:root[data-theme=dark]{--paper:#0e0f11;--raised:#16171a;--field:#1e2023;--ink:#eceef0;--muted:#9a9ea5;--line:#2a2c30;--mango:#f0c050;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--display);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:14px max(20px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:flex-start;text-decoration:none}
+.logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
+.logo svg{color:var(--mango);margin:-6px 0 0 -1px}
+.top .what{font:italic 400 18px var(--serif);color:var(--muted)}
+.top .sp{flex:1}
+.back{font-weight:600;font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--field)}
+.back:hover{background:var(--line)}
+main{max-width:1120px;margin:0 auto;padding:32px 20px 80px}
+h1{font:700 clamp(30px,4vw,42px)/1.05 var(--display);font-stretch:85%;letter-spacing:-.5px;margin:0}
+.lede{color:var(--muted);margin:8px 0 0}
+h2{font:700 13px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:44px 0 14px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.tile{background:var(--raised);border-radius:18px;padding:20px;box-shadow:0 0 0 1px var(--line)}
+.tile b{display:block;font:700 40px/1 var(--display);font-stretch:85%;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.tile span{display:block;margin-top:10px;font-weight:600;font-size:15px}
+.tile small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.tile.hero{background:var(--ink);color:var(--paper);box-shadow:none}
+.tile.hero b{color:var(--mango)}
+.tile.hero small{color:color-mix(in srgb,var(--paper) 70%,transparent)}
+.panel{background:var(--raised);border-radius:18px;padding:22px 22px 16px;box-shadow:0 0 0 1px var(--line)}
+.panel h3{font:600 17px/1.3 var(--display);margin:0}
+.panel p.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+.bars{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;height:200px;align-items:end}
+.bars li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;padding-bottom:26px;min-width:0}
+.bars i{display:block;width:100%;min-height:2px;border-radius:5px 5px 0 0;background:var(--mango)}
+.bars li.today i{background:var(--ink)}
+.bars .n{font-size:12px;font-weight:600;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.bars .d{position:absolute;bottom:0;font-size:11px;color:var(--muted);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.list{list-style:none;margin:14px 0 0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.list li:first-child{border-top:0}
+.list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .v{font-weight:600;font-variant-numeric:tabular-nums}
+.list .meter{grid-column:1/-1;height:4px;border-radius:4px;background:var(--field);overflow:hidden;margin-top:-4px}
+.list .meter i{display:block;height:100%;background:var(--mango)}
+.empty{color:var(--muted);font-size:14px;margin:14px 0 4px}
+.note{margin-top:12px;padding:16px 18px;border-radius:14px;background:var(--field);font-size:14.5px}
+.note b{display:block;margin-bottom:4px}
+.gate{min-height:60vh;display:grid;place-items:center;text-align:center}
+.gate h1{margin-bottom:10px}
+.btn{display:inline-block;margin-top:18px;font-weight:600;text-decoration:none;padding:11px 20px;border-radius:999px;background:var(--ink);color:var(--paper)}
+.skel{color:var(--muted)}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
+@media (max-width:560px){.bars .n{display:none}.bars li.today .n{display:block}.bars .d{display:none}.bars li:first-child .d,.bars li:last-child .d{display:block}.bars li{padding-bottom:22px}.tile b{font-size:34px}.top .what{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="Sulyap home"><b>SULYAP</b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></a>
+  <span class="what">Dashboard</span>
+  <span class="sp"></span>
+  <a class="back" href="/">Back to the site</a>
+</header>
+<main id="main"><p class="skel">Loading…</p></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  try { const t = localStorage.getItem("sulyap-theme"); if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch {}
+  const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
+  const sb = supabase.createClient(URL_, "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b", { auth: { flowType: "pkce", persistSession: true } });
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const n = (x) => Number(x || 0).toLocaleString("en-PH");
+  const short = (iso) => new Date(iso + "T00:00:00+08:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+  const gate = (title, text) => { $("#main").innerHTML = `<div class="gate"><div><h1>${title}</h1><p class="lede">${text}</p><a class="btn" href="/">Go to Sulyap</a></div></div>`; };
+
+  const tile = (big, label, sub, hero) => `<li class="tile${hero ? " hero" : ""}"><b>${n(big)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</li>`;
+  const bars = (days, key) => {
+    const max = Math.max(1, ...days.map((x) => x[key]));
+    return `<ol class="bars">${days.map((x, i) => `<li class="${i === days.length - 1 ? "today" : ""}" title="${short(x.day)}: ${n(x[key])}"><span class="n">${x[key] ? n(x[key]) : ""}</span><i style="height:${Math.round((x[key] / max) * 140)}px"></i><span class="d">${i === days.length - 1 ? "Today" : short(x.day)}</span></li>`).join("")}</ol>`;
+  };
+  const list = (rows, empty) => {
+    if (!rows?.length) return `<p class="empty">${empty}</p>`;
+    const max = Math.max(1, ...rows.map((r) => r.visits));
+    return `<ul class="list">${rows.map((r) => `<li><span class="nm">${esc(r.name)}</span><span class="v">${n(r.visits)}</span><span class="meter"><i style="width:${Math.round((r.visits / max) * 100)}%"></i></span></li>`).join("")}</ul>`;
+  };
+  // fill the 14-day window so days with no visits still show
+  const fill = (rows, since) => {
+    const by = Object.fromEntries((rows || []).map((r) => [r.day, r]));
+    return Array.from({ length: 14 }, (_, i) => {
+      const day = new Date(Date.parse(since + "T00:00:00Z") + i * 86400000).toISOString().slice(0, 10);
+      return by[day] || { day, visits: 0, views: 0 };
+    });
+  };
+
+  async function start() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return gate("Sign in first", "Sign in to your Sulyap account on the site, then open the dashboard from your account menu.");
+    const { data: isEd } = await sb.rpc("is_editor");
+    if (isEd !== true) return gate("This page is private", "The dashboard is only for the people who run Sulyap.");
+
+    const [st, vis] = await Promise.all([
+      sb.rpc("desk_stats"),
+      fetch(`${URL_}/functions/v1/dashboard`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, apikey: "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b" } })
+        .then((r) => r.json()).catch(() => ({ visitors: null, reason: "offline" })),
+    ]);
+    const d = st.data || {};
+    const v = vis.visitors;
+    const vdays = v ? fill(v.days, v.since) : [];
+    const vToday = vdays.at(-1)?.visits || 0, v7 = vdays.slice(-7).reduce((a, x) => a + x.visits, 0), views7 = vdays.slice(-7).reduce((a, x) => a + x.views, 0);
+    const updated = new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+
+    $("#main").innerHTML = `
+      <h1>How Sulyap is doing</h1>
+      <p class="lede">Updated ${updated}, Manila time. Only you and other Sulyap editors can see this page.</p>
+
+      <h2>Visitors</h2>
+      ${v ? `
+      <ul class="tiles">
+        ${tile(vToday, "Visits today", "", true)}
+        ${tile(v7, "Visits, last 7 days")}
+        ${tile(views7, "Page views, last 7 days")}
+        ${tile(vdays.reduce((a, x) => a + x.visits, 0), "Visits, last 14 days")}
+      </ul>
+      <div class="panel" style="margin-top:12px"><h3>Visits per day</h3><p class="sub">Last 14 days. A visit is one person arriving at Sulyap; reading several pages still counts once.</p>${bars(vdays, "visits")}</div>
+      <div class="grid3">
+        <div class="panel"><h3>Where they came from</h3><p class="sub">The site that sent them</p>${list(v.refs, "Mostly typed in or opened from an app. No other sites yet.")}</div>
+        <div class="panel"><h3>Countries</h3><p class="sub">Last 14 days</p>${list(v.countries, "No visits yet.")}</div>
+        <div class="panel"><h3>Devices</h3><p class="sub">Phone, computer or tablet</p>${list((v.devices || []).map((x) => ({ ...x, name: ({ mobile: "Phone", desktop: "Computer", tablet: "Tablet" })[x.name] || x.name })), "No visits yet.")}</div>
+      </div>` : `
+      <div class="note"><b>Visitor numbers aren't connected yet.</b>${vis.reason === "not connected" ? "Cloudflare is counting visits already; one setting links them to this page." : `Cloudflare didn't answer (${esc(vis.reason || vis.error || "unknown")}). Try again in a minute.`}</div>`}
+
+      <h2>Members</h2>
+      <ul class="tiles">
+        ${tile(d.members_today, "Sign-ups today", "", true)}
+        ${tile(d.members_week, "Sign-ups, last 7 days")}
+        ${tile(d.members_total, "Members in total", `${n(d.members_verified)} confirmed their email`)}
+        ${tile(d.voters, "Voted in the poll", d.members_total ? `${Math.round((d.voters / d.members_total) * 100)}% of members` : "")}
+      </ul>
+      <div class="grid2" style="margin-top:12px">
+        <div class="panel"><h3>New members per day</h3><p class="sub">Last 14 days</p>${bars((d.daily || []).map((x) => ({ day: x.day, n: x.n })), "n")}</div>
+        <div class="panel"><h3>Morning briefing</h3><p class="sub">Email subscribers</p>
+          <ul class="list"><li><span class="nm">Subscribers</span><span class="v">${n(d.briefing_total)}</span></li>
+          <li><span class="nm">New in the last 7 days</span><span class="v">${n(d.briefing_week)}</span></li>
+          <li><span class="nm">Reader notes posted</span><span class="v">${n(d.notes_total)}</span></li></ul></div>
+      </div>`;
+  }
+  start().catch((e) => { console.error(e); gate("Couldn't load the dashboard", "Check your connection and refresh the page."); });
+})();
+</script>
+</body>
+</html>

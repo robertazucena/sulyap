@@ -2,3 +2,9 @@
   X-Robots-Tag: noindex, nofollow
 /review.html
   X-Robots-Tag: noindex, nofollow
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/dashboard.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

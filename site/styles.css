@@ -472,3 +472,8 @@ header.top{view-transition-name:site-header}
 @media (prefers-reduced-motion:reduce){.shr[open]{animation:none}}
 /* poll: the chosen check is Sulyap yellow (dark tick for contrast) */
 .vt-card:has(.vt-in:checked) .vt-tick,.vt-row:has(.vt-in:checked) .vt-box{background:var(--mango);color:#111;box-shadow:none}
+/* account menu: owner dashboard link (editors only) */
+.m-dash{display:block;margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--paper);font-weight:700;text-decoration:none}
+.m-dash small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:color-mix(in srgb,var(--paper) 72%,transparent)}
+.m-dash::after{content:" →";color:var(--mango)}
+.m-dash:hover{background:color-mix(in srgb,var(--ink) 88%,var(--mango))}
