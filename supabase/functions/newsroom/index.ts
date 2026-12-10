@@ -2,7 +2,9 @@
 //   POST /functions/v1/newsroom?step=collect  -> read every active RSS feed, store new items (headline, short summary, link)
 //   POST /functions/v1/newsroom?step=draft    -> free grouping by headline similarity, then one small Claude call per group
 //   POST /functions/v1/newsroom               -> both, in that order
-// Nothing is ever published here: every Claude draft lands with status 'review' for an editor to approve.
+// Drafts land with status 'review' for an editor to approve, except AUTO_TOPICS (sports, entertainment), which are
+// published at once for now while those sections are thin; the site labels them "not yet reviewed by an editor"
+// (reviewed_at stays empty) and an editor can still correct or reject them.
 // Secrets: ANTHROPIC_API_KEY (set by the user in Edge Function secrets). SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
@@ -16,13 +18,17 @@ const MODEL = Deno.env.get("DRAFT_MODEL") ?? "claude-haiku-5-5"; // cheapest; se
 
 // Minimum gap between runs, so a stray or repeated call can't burn feeds or API credit.
 const MIN_GAP_MIN = { collect: 8, draft: 25 } as const;
-const DRAFTS_PER_RUN = 5; // Claude calls per run (one per story group)
-const DRAFTS_PER_DAY = 40; // rolling 24-hour cap
+const DRAFTS_PER_RUN = 6; // Claude calls per run (one per story group)
+const DRAFTS_PER_DAY = 60; // rolling 24-hour cap
 const MAX_GROUP_ITEMS = 8; // items sent per group
-const ITEM_WINDOW_H = 36; // unassigned items older than this are left alone
+const ITEM_WINDOW_H = 18; // unassigned items older than this are left alone (more feeds: 36h of headlines took too long to match)
 const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached to
 
 const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
+const AUTO_TOPICS = new Set(["sports", "ent"]);
+const SPORTS_OUTLETS = new Set(["Tiebreaker Times", "Daily Tribune"]); // feeds that carry only sports
+// Sports first: groups from sports feeds or with sports words are drafted before anything else.
+const SPORTY = /\b(gilas|pba|uaap|ncaa|fiba|nba|pvl|mpbl|boxing|boxer|bout|knockout|volleyball|basketball|football|tennis|golf|chess|olympic|sea games|asian games|athlete|coach|tournament|championship|finals?|semis?|quarterfinals?|playoffs?|league|beats|routs|edges|downs|cagers?|spikers?|booters?|e-?sports|mlbb)\b|\d{2,3}-\d{2,3}/i;
 const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"] as const;
 const SCENES = [
   "bank", "city", "civic", "clinic", "coast", "court", "farm", "film", "fintech",
@@ -80,18 +86,27 @@ function parseFeed(xml: string): FeedItem[] {
 
 async function collect() {
   if (!(await claimRun("collect"))) return { skipped: "ran recently" };
-  const { data: sources, error } = await db.from("sources").select("id,name,feed_url").eq("active", true);
+  const { data: sources, error } = await db.from("sources").select("id,name,feed_url,extra_feeds").eq("active", true);
   if (error) throw error;
 
+  // main feed plus any section feeds (sports, entertainment); all count as the same outlet
+  const read = async (url: string) => {
+    const res = await fetch(url, {
+      headers: { "user-agent": "SulyapBot/1.0 (news index; links back to publishers)" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+    const section = /sport/i.test(url) ? "sports" : /entertain|showbiz/i.test(url) ? "ent" : null;
+    return parseFeed(await res.text()).slice(0, 60).map((i) => ({ ...i, section }));
+  };
   const results = await Promise.allSettled(
     sources!.map(async (s) => {
-      const res = await fetch(s.feed_url, {
-        headers: { "user-agent": "SulyapBot/1.0 (news index; links back to publishers)" },
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const items = parseFeed(await res.text()).slice(0, 60);
-      const rows = items.map((i) => ({ ...i, source_id: s.id }));
+      const main = await read(s.feed_url);
+      const extra = (await Promise.allSettled((s.extra_feeds ?? []).map(read)))
+        .flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+      const seen = new Set<string>();
+      const items = [...main, ...extra].filter((i) => !seen.has(i.url) && seen.add(i.url));
+      const rows = items.map((i) => ({ ...i, section: SPORTS_OUTLETS.has(s.name) ? "sports" : i.section, source_id: s.id }));
       const { error: upErr, count } = await db
         .from("articles")
         .upsert(rows, { onConflict: "url", ignoreDuplicates: true, count: "exact" });
@@ -149,7 +164,7 @@ You receive a group of items (outlet, headline, the feed's short summary) that w
 - notes: tell the editor about anything conflicting, uncertain or missing.
 Rules: use only facts stated in the items; never add outside knowledge, figures or quotes. When outlets disagree, say so in the brief and in notes. Attribute claims ("police said", "according to PAGASA"). Neutral tone, no opinion. Pick the closest topic, region (National for nationwide or Manila-government news) and illustration scene.`;
 
-type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string; fetched_at: string };
+type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string; fetched_at: string; section?: string | null };
 // Archive mode: one past news day, no attach step, own cap; stories keep the date the news ran.
 type Archive = { since: string; until: string; max: number };
 
@@ -186,7 +201,7 @@ async function draft(arc?: Archive) {
   if (!ids.length) return { attached: matches?.length ?? 0, groups: 0, new_drafts: 0 };
 
   const { data: rows, error: aErr } = await db
-    .from("articles").select("id,title,summary,source_id,fetched_at,sources(name)").in("id", ids).is("story_id", null);
+    .from("articles").select("id,title,summary,source_id,fetched_at,section,sources(name)").in("id", ids).is("story_id", null);
   if (aErr) throw aErr;
   // deno-lint-ignore no-explicit-any
   const byId = new Map<number, Item>((rows ?? []).map((r: any) => [r.id, { ...r, outlet: r.sources?.name ?? "Unknown" }]));
@@ -198,10 +213,11 @@ async function draft(arc?: Archive) {
     groupsMap.set(root, [...(groupsMap.get(root) ?? []), it]);
   }
   const outlets = (g: Item[]) => new Set(g.map((i) => i.source_id)).size;
+  const sporty = (g: Item[]) => (g.some((i) => i.section === "sports" || SPORTY.test(i.title)) ? 1 : 0);
   let groups = [...groupsMap.values()]
     .filter((g) => outlets(g) >= 2)
     .map((g) => g.slice(0, MAX_GROUP_ITEMS))
-    .sort((a, b) => outlets(b) - outlets(a));
+    .sort((a, b) => sporty(b) - sporty(a) || outlets(b) - outlets(a));
 
   // never pay twice for a group already judged "not one event"
   const sig = (g: Item[]) => g.map((i) => i.id).sort((a, b) => a - b).join(",");
@@ -252,8 +268,10 @@ async function draft(arc?: Archive) {
       await db.from("skipped_groups").upsert({ sig: sig(g) });
       continue;
     }
+    const auto = AUTO_TOPICS.has(s.topic);
     const { data: row, error: insErr } = await db.from("stories").insert({
-      status: "review",
+      status: auto ? "published" : "review",
+      ...(auto && !arc ? { published_at: new Date().toISOString() } : {}),
       topic: s.topic, region: s.region, place: s.place || null, scene: s.scene,
       title: s.title, dek: s.dek, brief: s.brief, facts: s.facts,
       drafted_by: "claude", draft_model: m.model ?? MODEL, draft_notes: s.notes || null,

@@ -38,6 +38,7 @@
       place: r.place || (r.region === "National" ? "Philippines" : r.region),
       scene: r.scene || "city",
       mins: minsAgo(r.published_at),
+      reviewed: r.reviewed !== false, // sports and entertainment briefs may go live before an editor checks them
       title: r.title,
       dek: r.dek || "",
       brief: r.brief || [],
@@ -81,7 +82,7 @@
   const WMO = (c) => c === 0 ? "Clear" : c <= 2 ? "Partly cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle"
     : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Rain showers" : c <= 86 ? "Snow showers" : "Thunderstorms";
   const FX = [["USD", "US dollar"], ["EUR", "Euro"], ["JPY", "Japanese yen (100)"], ["SGD", "Singapore dollar"], ["HKD", "Hong Kong dollar"]];
-  const live = { wx: null, fx: null };
+  const live = { wx: null, fx: null, qk: null };
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cached = async (key, mins, fn) => {
     try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.t < mins * 60000) return c.v; } catch {}
@@ -98,6 +99,30 @@
     const r = await fetch("https://api.frankfurter.dev/v1/latest?base=PHP&symbols=" + FX.map((f) => f[0]).join(","));
     if (!r.ok) throw new Error("fx " + r.status); return r.json();
   });
+  const loadQk = () => cached("sulyap-quakes-30d", 10, async () => {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const q = new URLSearchParams({ format: "geojson", starttime: since, minlatitude: "4", maxlatitude: "21.5", minlongitude: "116",
+      maxlongitude: "127.5", minmagnitude: "2.5", orderby: "time", limit: "8" });
+    const r = await fetch("https://earthquake.usgs.gov/fdsnws/event/1/query?" + q); if (!r.ok) throw new Error("quakes " + r.status);
+    return (await r.json()).features.map((f) => ({ mag: f.properties.mag, place: f.properties.place, t: f.properties.time, url: f.properties.url }));
+  });
+  const agoT = (t) => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} d ago`; };
+  // weather page: one tile per city, now + today
+  const tilesWx = () => live.wx ? live.wx.map((w) => `<li class="wx-tile"><span class="wx-city">${w.city}</span>
+      <span class="wx-now"><b>${Math.round(w.now.temperature_2m)}°</b></span>
+      <span class="wx-cond">${WMO(w.now.weather_code)}</span>
+      <span class="wx-day">${Math.round(w.daily.temperature_2m_min[0])}–${Math.round(w.daily.temperature_2m_max[0])}°C · rain ${w.daily.precipitation_probability_max[0] ?? 0}%</span></li>`).join("")
+    : live.wxErr ? '<li class="wx-msg">The forecast could not load. Try again in a few minutes, or see PAGASA.</li>'
+    : CITIES.map((c) => `<li class="wx-tile is-loading"><span class="wx-city">${c[0]}</span><span class="wx-now"><b>–°</b></span><span class="wx-cond">Loading…</span></li>`).join("");
+  const rowsQk = () => live.qk ? (live.qk.length ? live.qk.map((q) => `<li><span><b class="qk-mag${q.mag >= 5 ? " big" : q.mag >= 4 ? " mid" : ""}">M${q.mag.toFixed(1)}</b>
+      <a href="${q.url}" target="_blank" rel="noopener">${esc(q.place || "Philippine area")}</a></span><span class="qk-t">${agoT(q.t)}</span></li>`).join("")
+      : "<li><span>No magnitude 2.5+ earthquakes recorded near the Philippines in the past 30 days.</span></li>")
+    : live.qkErr ? "<li><span>Earthquake data could not load. See PHIVOLCS.</span></li>" : "<li><span>Loading earthquakes…</span></li>";
+  // storm watch: Sulyap's own latest storm stories (Sulyap does not issue warnings)
+  const STORMY = /typhoon|tropical (storm|depression)|super typhoon|\bsignal no|wind signal|\bpar\b|low pressure|\blpa\b|bagyo|storm surge|habagat|amihan|monsoon/i;
+  const stormNews = () => (window.SULYAP_LIVE?.stories || []).filter((s) => ["weather", "nation", "regions"].includes(s.topic) && STORMY.test(s.title + " " + s.dek) && s.mins < 100 * 1440)
+    .sort((a, b) => a.mins - b.mins).slice(0, 4);
+  const agoM = (m) => m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} d ago`;
   const rowsWx = () => live.wx ? live.wx.map((w) => `<li><span>${w.city}</span><span>${Math.round(w.now.temperature_2m)}°C · ${WMO(w.now.weather_code)}</span></li>`).join("")
     : '<li><span>Loading weather…</span><span></span></li>';
   const rowsFx = () => live.fx ? FX.map(([c, n]) => { const per = 1 / live.fx.rates[c] * (c === "JPY" ? 100 : 1);
@@ -108,6 +133,8 @@
   const OFFICIAL = '<ul class="rows"><li><span>Storm signals and rainfall warnings</span><span><a href="https://www.pagasa.dost.gov.ph" target="_blank" rel="noopener">PAGASA</a></span></li><li><span>Earthquakes and volcanoes</span><span><a href="https://www.phivolcs.dost.gov.ph" target="_blank" rel="noopener">PHIVOLCS</a></span></li><li><span>Disaster updates</span><span><a href="https://ndrrmc.gov.ph" target="_blank" rel="noopener">NDRRMC</a></span></li><li><span>National emergency hotline</span><span>911</span></li></ul>';
 
   function fill() {
+    document.querySelectorAll("[data-live=wxt]").forEach((el) => (el.innerHTML = tilesWx()));
+    document.querySelectorAll("[data-live=qk]").forEach((el) => (el.innerHTML = rowsQk()));
     document.querySelectorAll("[data-live=wx]").forEach((el) => (el.innerHTML = rowsWx()));
     document.querySelectorAll("[data-live=fc]").forEach((el) => (el.innerHTML = rowsFc()));
     document.querySelectorAll("[data-live=fx]").forEach((el) => (el.innerHTML = rowsFx()));
@@ -121,8 +148,31 @@
       <div class="inst-grid"><div class="inst-col"><h3>Weather now</h3><ul class="rows" data-live="wx">${rowsWx()}</ul></div>
       <div class="inst-col"><h3>The peso</h3><ul class="rows" data-live="fx">${rowsFx()}</ul><small style="opacity:.6" data-live="fxnote">${fxNote()}</small></div>
       <div class="inst-col"><h3>Official warnings</h3>${OFFICIAL}</div></div></div></section>`;
-    window.stormBand = () => location.hash.startsWith("#/weather")
-      ? `<div class="panel"><h3>Storm signals</h3><p>Sulyap does not issue warnings. For tropical cyclone signals and rainfall advisories, follow PAGASA and your local government.</p>${OFFICIAL}</div>` : "";
+    window.stormBand = () => {
+      if (!location.hash.startsWith("#/weather")) return "";
+      const news = stormNews();
+      return `<div class="wxd">
+        <section class="wxd-now" aria-labelledby="wxd-now-h"><div class="wxd-h"><h2 id="wxd-now-h">Weather now</h2><p>Six cities, from Open-Meteo. Updated every 30 minutes.</p></div>
+          <ul class="wx-tiles" data-live="wxt">${tilesWx()}</ul></section>
+        <section class="panel wxd-storm" aria-labelledby="wxd-storm-h"><h3 id="wxd-storm-h">Storm watch</h3>
+          <p>Sulyap does not issue warnings. Signals and rainfall advisories come from <a href="https://www.pagasa.dost.gov.ph" target="_blank" rel="noopener">PAGASA</a> and your local government.</p>
+          <ul class="rows">${news.length ? news.map((s) => `<li><span><a href="#/story/${s.id}">${esc(s.title)}</a></span><span class="qk-t">${agoM(s.mins)}</span></li>`).join("")
+            : '<li><span>No storm stories on Sulyap in the past 100 days.</span></li>'}</ul>
+          <h4 class="sig-h">Wind signals at a glance</h4>
+          <ul class="sig-key">${[["1", "39–61 km/h", "Strong winds"], ["2", "62–88 km/h", "Gale-force winds"], ["3", "89–117 km/h", "Storm-force winds"],
+            ["4", "118–184 km/h", "Typhoon-force winds"], ["5", "185 km/h or more", "Typhoon-force winds"]]
+            .map(([n, w, d]) => `<li><b class="sig-n s${n}">${n}</b><span>${d}</span><span class="qk-t">${w}</span></li>`).join("")}</ul>
+          <small class="sig-src">Tropical Cyclone Wind Signals, from PAGASA.</small></section>
+        <section class="panel wxd-quake" aria-labelledby="wxd-quake-h"><h3 id="wxd-quake-h">Recent earthquakes</h3>
+          <p>Magnitude 2.5 and up near the Philippines, past 30 days, from the US Geological Survey. Official reports: <a href="https://www.phivolcs.dost.gov.ph" target="_blank" rel="noopener">PHIVOLCS</a>.</p>
+          <ul class="rows" data-live="qk">${rowsQk()}</ul></section>
+      </div>`;
+    };
+    window.hotlinesPanel = () => `<div class="panel"><h3>Emergency numbers</h3><p>Save these before you need them.</p><ul class="rows">
+      <li><span>National emergency hotline</span><span><a href="tel:911">911</a></span></li>
+      <li><span>Philippine Red Cross</span><span><a href="tel:143">143</a></span></li>
+      <li><span>Your city or municipal disaster office</span><span>Check your LGU page</span></li></ul>
+      <h3 style="margin-top:18px">Official sources</h3>${OFFICIAL.replace(/<li><span>National emergency hotline.*?<\/li>/, "")}</div>`;
     window.marketsPanel = () => `<div class="panel"><h3>The peso</h3><p data-live="fxnote">${fxNote()}</p><ul class="rows" data-live="fx">${rowsFx()}</ul></div>`;
     window.suspPanel = () => `<div class="panel"><h3>Tomorrow's weather</h3><p>Forecast from Open-Meteo.</p><ul class="rows" data-live="fc">${rowsFc()}</ul></div>`;
     window.quakePanel = () => "";
@@ -131,7 +181,8 @@
     css.textContent = "section.block:empty{display:none}";
     document.head.appendChild(css);
     new MutationObserver(fill).observe(document.getElementById("view"), { childList: true });
-    loadWx().then((v) => { live.wx = v; fill(); }).catch((e) => console.warn("weather unavailable", e));
+    loadWx().then((v) => { live.wx = v; fill(); }).catch((e) => { live.wxErr = true; fill(); console.warn("weather unavailable", e); });
+    loadQk().then((v) => { live.qk = v; fill(); }).catch((e) => { live.qkErr = true; fill(); console.warn("earthquakes unavailable", e); });
     loadFx().then((v) => { live.fx = v; fill(); }).catch((e) => console.warn("rates unavailable", e));
   };
 
@@ -158,9 +209,11 @@
     get("public_stories?select=*&order=published_at.desc&limit=300"),
     get("sources?select=name,region&active=eq.true"),
   ])
-    .then(([rows, sources]) => {
+    .then(async ([rows, sources]) => {
       window.SULYAP_LIVE = shape(rows, sources);
       if (!rows.length) return empty("No stories have been published yet. New briefs arrive through the day.");
+      // no photo of the story's own subject? the person, group or place it is about, from Wikipedia (wiki-photos.js)
+      if (window.SULYAP_WIKI) Object.assign(SULYAP_LIVE.photos, await SULYAP_WIKI(SULYAP_LIVE.stories, SULYAP_LIVE.photos));
       start();
     })
     .catch((e) => {

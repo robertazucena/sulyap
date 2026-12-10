@@ -355,6 +355,7 @@ window.SULYAP_ASSIGN = (stories) => {
     return best && best[0];
   };
   const topicOf = (t) => { for (const [g, r] of topics) if (r.test(t)) return g; return null; };
+  const BALL = /basketball|gilas|fiba|\bnba\b|\bpba\b|uaap|ncaa|cager|hoops|\b\d{2,3}-\d{2,3}\b|spurs|lakers|celtics|warriors|grizzlies|bulls|knicks|nets|heat\b|bucks|nuggets|suns|clippers|rockets|thunder|cavaliers|mavericks|kings\b|magic\b|hawks|hornets|pistons|pacers|raptors|wizards|jazz|blazers|timberwolves|pelicans|76ers|sixers|ginebra|beermen|tnt tropang|magnolia|meralco bolts/i;
   const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
   const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
     bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
@@ -362,11 +363,12 @@ window.SULYAP_ASSIGN = (stories) => {
     // the person first; once their photos have each been used twice, the place or subject of the news
     // (a trial story falls back to the Senate, a lotto story to an outlet...) so no photo repeats
     const t = s.title || "";
-    for (const sub of [personOf(t), topicOf(t)]) {
+    const sports = s.topic === "sports";
+    for (const sub of sports ? [] : [personOf(t), topicOf(t)]) {
       const free = sub && (pools[`s:${sub}`] || []).find(ok);
       if (free) return free;
     }
-    const k = keyOf(s);
+    const k = sports && BALL.test(t) ? "court" : keyOf(s);
     for (const g of [k, ...(near[k] || []), "city", "civic"]) {
       const free = (pools[g] || []).find(ok);
       if (free) return free;
@@ -381,7 +383,8 @@ window.SULYAP_ASSIGN = (stories) => {
     used.set(key, (used.get(key) || 0) + 1);
     origUse.set(orig(key), (origUse.get(orig(key)) || 0) + 1);
     const p = all[key];
-    out[s.id] = { ...p, key, url: p.src, srcset: srcsetOf(p.src), credit: `${p.by} / ${p.site}` };
+    // onTopic: the photo shows the story's person or subject; otherwise wiki-photos.js looks on Wikipedia
+    out[s.id] = { ...p, key, url: p.src, srcset: srcsetOf(p.src), credit: `${p.by} / ${p.site}`, onTopic: key.startsWith("s_") };
   }
   return out;
 };

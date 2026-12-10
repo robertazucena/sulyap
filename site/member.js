@@ -239,6 +239,7 @@
     user = u || null; member = null;
     if (user) { const { data } = await sb.from("members").select("display_name,theme,skin,banned").eq("user_id", user.id).maybeSingle(); member = data || { display_name: (user.user_metadata?.full_name || user.email || "Reader").split(" ")[0] }; }
     paintBtn(); paintNotes();
+    document.dispatchEvent(new Event("sulyap:member"));
   }
   sb.auth.onAuthStateChange((event, session) => {
     setTimeout(async () => {  // keep auth callbacks short (supabase-js guidance)
