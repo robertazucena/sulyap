@@ -75,6 +75,14 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .skel{color:var(--muted)}
 @media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-width:560px){.bars .n{display:none}.bars li.today .n{display:block}.bars .d{display:none}.bars li:first-child .d,.bars li:last-child .d{display:block}.bars li{padding-bottom:22px}.tile b{font-size:34px}.back{display:none}}
+/* page transitions: same as the main site (styles.css). Cross-page links fade and rise in, header stays put */
+@view-transition{navigation:auto}
+header.top{view-transition-name:site-header}
+::view-transition-old(root){animation:pg-out .14s ease-in both}
+::view-transition-new(root){animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pg-out{to{opacity:0}}
+@keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 </head>
 <body>

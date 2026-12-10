@@ -64,3 +64,12 @@ thead th{border-top:0;background:var(--field);font:700 13px/1.3 var(--display);l
   section h2{font-size:22px}
 }
 @media print{.top,.toc,.foot{display:none}.summary{background:none;color:inherit;border:1px solid #999}}
+
+/* page transitions: same as the main site (styles.css). Cross-page links fade and rise in, header stays put */
+@view-transition{navigation:auto}
+header.top{view-transition-name:site-header}
+::view-transition-old(root){animation:pg-out .14s ease-in both}
+::view-transition-new(root){animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pg-out{to{opacity:0}}
+@keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}

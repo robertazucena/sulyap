@@ -214,6 +214,14 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
 .btn,.pick{border-radius:6px;transition:background-color .2s cubic-bezier(.2,.8,.2,1),border-color .2s cubic-bezier(.2,.8,.2,1),color .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s cubic-bezier(.2,.8,.2,1),filter .2s cubic-bezier(.2,.8,.2,1),transform .16s cubic-bezier(.2,.8,.2,1)}
 .btn:active:not(:disabled),.pick:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.btn,.pick{transition:none}}
+/* page transitions: same as the main site (styles.css). Cross-page links fade and rise in, header stays put */
+@view-transition{navigation:auto}
+header.top{view-transition-name:site-header}
+::view-transition-old(root){animation:pg-out .14s ease-in both}
+::view-transition-new(root){animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pg-out{to{opacity:0}}
+@keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 </head>
 <body>
