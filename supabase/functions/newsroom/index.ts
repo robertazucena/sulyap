@@ -26,6 +26,7 @@ const DRAFTS_PER_RUN = 6; // Claude calls per run (one per story group)
 const DRAFTS_PER_DAY = 60; // rolling 24-hour cap
 const MAX_GROUP_ITEMS = 8; // items sent per group
 const ITEM_WINDOW_H = 18; // unassigned items older than this are left alone (more feeds: 36h of headlines took too long to match)
+const KNOWN_STORY_WINDOW_H = 72; // recent stories Claude checks a group against, so one event never becomes two stories
 const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached to
 
 const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
@@ -142,10 +143,11 @@ async function collect() {
 const STORY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["same_event", "item_ids", "topic", "region", "place", "scene", "title", "dek", "brief", "facts", "notes"],
+  required: ["same_event", "item_ids", "existing_story_id", "topic", "region", "place", "scene", "title", "dek", "brief", "facts", "notes"],
   properties: {
     same_event: { type: "boolean", description: "true only if at least two items from different outlets report the same specific event" },
     item_ids: { type: "array", items: { type: "integer" }, description: "ids of the items that report that one event" },
+    existing_story_id: { type: "integer", description: "id of the story under ALREADY ON SULYAP that covers this same event, or 0 if none does" },
     topic: { type: "string", enum: [...TOPICS] },
     region: { type: "string", enum: [...REGIONS] },
     place: { type: "string", description: "Province or city, or empty string" },
@@ -160,7 +162,9 @@ const STORY_SCHEMA = {
 
 const SYSTEM = `You are the drafting desk for Sulyap, a Philippine news index. Sulyap shows short original briefs and sends readers to the publishers who reported each story. An editor reviews every draft before it is published.
 
-You receive a group of items (outlet, headline, the feed's short summary) that were matched by similar wording. First decide whether at least two items from different outlets report the same specific event. If not, set same_event to false and leave the other text fields empty. If yes, list only the ids of items about that one event and draft the story:
+You receive a group of items (outlet, headline, the feed's short summary) that were matched by similar wording. First decide whether at least two items from different outlets report the same specific event. If not, set same_event to false and leave the other text fields empty. If yes, list only the ids of items about that one event.
+
+Next, check the list ALREADY ON SULYAP. If a story there covers the same specific event (the same match and result, the same ruling, the same vote, the same announcement), even in different words, set existing_story_id to its id and leave the text fields empty: the items will be added to that story. A new development counts as a new story (a later match, the next stage of a case, a different day's draw or testimony), and so does a related but different event: set existing_story_id to 0 and draft the story:
 - title: plain, factual, sentence case, at most 90 characters, written fresh (never copy an outlet's headline).
 - dek: one sentence on why it matters.
 - brief: 2 or 3 short paragraphs (40-70 words each) in your own words.
@@ -236,8 +240,18 @@ async function draft(arc?: Archive) {
   const budget = arc ? arc.max : Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return { groups: groups.length, skipped: "ANTHROPIC_API_KEY secret not set" };
 
+  // stories already drafted or published around now (for the archive: around that day); grows as this run adds its own
+  const { data: known, error: kErr } = arc
+    ? await db.from("stories").select("id,title").in("status", ["review", "published"])
+      .gte("published_at", new Date(Date.parse(arc.since) - KNOWN_STORY_WINDOW_H * 3600_000).toISOString())
+      .lte("published_at", new Date(Date.parse(arc.until) + KNOWN_STORY_WINDOW_H * 3600_000).toISOString()).order("id")
+    : await db.from("stories").select("id,title").in("status", ["review", "published"])
+      .gte("created_at", new Date(now - KNOWN_STORY_WINDOW_H * 3600_000).toISOString()).order("id");
+  if (kErr) throw kErr;
+  const onSite: { id: number; title: string }[] = known ?? [];
+
   const client = new Anthropic(); // reads ANTHROPIC_API_KEY
-  let created = 0, calls = 0, inTok = 0, outTok = 0;
+  let created = 0, joined = 0, calls = 0, inTok = 0, outTok = 0;
   for (const g of groups) {
     if (calls >= budget) break;
     calls++;
@@ -249,7 +263,7 @@ async function draft(arc?: Archive) {
         max_tokens: 8000,
         output_config: { effort: "low", format: { type: "json_schema", schema: STORY_SCHEMA } },
         system: SYSTEM,
-        messages: [{ role: "user", content: `ITEMS:\n${text}` }],
+        messages: [{ role: "user", content: `ALREADY ON SULYAP:\n${onSite.map((k) => `[${k.id}] ${k.title}`).join("\n") || "(none)"}\n\nITEMS:\n${text}` }],
       } as never);
     } catch (e) {
       console.error("draft call failed", e);
@@ -267,6 +281,13 @@ async function draft(arc?: Archive) {
     const s = JSON.parse(m.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
     const valid = new Set(g.map((i) => i.id));
     const used = (s.item_ids as number[]).filter((id) => valid.has(id));
+    // the event already has a story: these outlets join its "who covered it" instead of making a second one
+    if (s.same_event && used.length && onSite.some((k) => k.id === s.existing_story_id)) {
+      const { error: jErr } = await db.from("articles").update({ story_id: s.existing_story_id }).in("id", used).is("story_id", null);
+      if (jErr) throw jErr;
+      joined++;
+      continue;
+    }
     const usedOutlets = new Set(g.filter((i) => used.includes(i.id)).map((i) => i.source_id)).size;
     if (!s.same_event || usedOutlets < 2 || !s.title) {
       await db.from("skipped_groups").upsert({ sig: sig(g) });
@@ -287,13 +308,14 @@ async function draft(arc?: Archive) {
     }).select("id").single();
     if (insErr) throw insErr;
     await db.from("articles").update({ story_id: row.id }).in("id", used).is("story_id", null);
+    onSite.push({ id: row.id, title: s.title });
     created++;
   }
 
   // Haiku 5.5 list price: $0.10 / 1M input, $0.50 / 1M output (estimate only; other models cost more)
   const estUsd = (inTok * 0.1 + outTok * 0.5) / 1e6;
   return {
-    attached: matches?.length ?? 0, groups: groups.length, claude_calls: calls, new_drafts: created,
+    attached: matches?.length ?? 0, groups: groups.length, claude_calls: calls, new_drafts: created, joined_existing: joined,
     drafts_last_24h: (today ?? 0) + created, tokens: { in: inTok, out: outTok }, est_usd: Number(estUsd.toFixed(4)),
   };
 }
