@@ -36,10 +36,11 @@
   const minsAgo = (iso) => (iso ? Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0);
 
   function shape(rows, sources) {
-    const outlets = {};
+    // outlets we still follow; ones we stopped reading stay known so their older stories keep colour and region
+    const outlets = {}, former = {};
     for (const s of sources) {
       const [color, desc] = OUTLET_INFO[s.name] || ["#475569", "News outlet"];
-      outlets[s.name] = [color, desc, s.region];
+      (s.active === false ? former : outlets)[s.name] = [color, desc, s.region];
     }
     const stories = rows.map((r) => ({
       id: r.id,
@@ -58,7 +59,7 @@
       outlets: (r.outlets || []).map((o) => [o.outlet, minsAgo(o.at), o.url]),
       photoChecked: !!r.photo_checked, // the newsroom has looked for this story's photo (stories.photo)
     }));
-    for (const st of stories) for (const [name] of st.outlets) if (!outlets[name]) outlets[name] = ["#475569", "News outlet", "National"];
+    for (const st of stories) for (const [name] of st.outlets) if (!outlets[name]) outlets[name] = former[name] || ["#475569", "News outlet", "National"];
     const now = [...stories]
       .sort((a, b) => b.outlets.length - a.outlets.length || a.mins - b.mins)
       .slice(0, 4)
@@ -67,7 +68,8 @@
     const photos = window.SULYAP_ASSIGN ? SULYAP_ASSIGN(stories) : {};
     // the newsroom's own find comes first: player, game, moment or team for sports; the person for entertainment
     for (const r of rows) if (r.photo?.url) photos[r.id] = { ...photos[r.id], ...r.photo, srcset: "", wiki: true, onTopic: true };
-    return { stories, outlets, now, photos };
+    const following = Object.keys(outlets).filter((n) => !former[n]).length; // for "We follow N newsrooms"
+    return { stories, outlets, following, now, photos };
   }
 
   async function get(path) {
@@ -220,7 +222,7 @@
 
   Promise.all([
     get("public_stories?select=*&order=published_at.desc&limit=300"),
-    get("sources?select=name,region&active=eq.true"),
+    get("sources?select=name,region,active"),
   ])
     .then(async ([rows, sources]) => {
       // a link to an older story (from a search engine, say) that is no longer among the newest 300
