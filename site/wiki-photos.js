@@ -11,7 +11,7 @@
   const ALWAYS = new Set(["ent", "sports"]);
   const NEVER = new Set(["weather"]); // storm names are reused every few years: an article is usually an older storm
   const CACHE = "sulyap-wiki-photos-v3", DAY = 864e5, TIMEOUT = 3000, MAX_SEARCH = 16;
-  const SKIP = /flag|logo|seal|coat[ _]of[ _]arms|emblem|map|locator|location|orthographic|wordmark|insignia|icon|\.svg$/i;
+  const SKIP = /(?:^|[^a-z])(?:flags?|logos?|seals?|coat[ _]of[ _]arms|emblem|maps?|locator|location|orthographic|wordmark|insignia|icons?|participation|diagram|chart)(?![a-z])|\.svg$/i;
   const LICENSE = /^(CC0|CC BY(-SA)? \d\.\d.*|Public domain|PD.*)$/i;
   const SMALL = new Set(["of", "the", "de", "del", "dela", "la", "and", "&", "ng", "sa", "y", "van", "von"]);
   // capitalised only because they start a sentence, or too general to be what a story is about
@@ -125,7 +125,7 @@
   // Commons file search: the first freely named photo (not a logo or map) whose title carries every `must` word group
   async function commonsFile(query, must) {
     const d = await api("commons.wikimedia.org", { action: "query", list: "search", srsearch: `${query} filetype:bitmap`, srnamespace: "6", srlimit: "12" });
-    const hit = (d.query?.search || []).map((r) => r.title).find((t) => !SKIP.test(t) && must.every((m) => has(t, m)));
+    const hit = (d.query?.search || []).map((r) => r.title).find((t) => /\.jpe?g$/i.test(t) && !SKIP.test(t) && must.every((m) => has(t, m)));
     return hit ? hit.replace(/^File:/, "") : null;
   }
   // a few stories at a time, so a visitor never sends Wikimedia a burst of requests

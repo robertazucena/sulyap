@@ -4,7 +4,8 @@
 //
 // Order for a sports story; the first that is freely licensed wins:
 //   1 player   anyone the story features (player, coach, owner, official): their Wikipedia lead photo,
-//              exact article first, then a Wikipedia search
+//              exact article first, then a Wikipedia search; when the article has no free photo, a photo
+//              titled with their full name on Commons, then Openverse (Flickr and others)
 //   2 game     a Commons photo whose title names both teams in the headline
 //   3 moment   a Commons photo of the league or event the story names (NBA Cup, Champions League...)
 //   4 team     the team's Wikipedia article (a photo, never its logo), else a Commons photo of the team
@@ -23,7 +24,8 @@ export type Photo = {
 
 const UA = "SulyapBot/1.0 (Philippine news index; story photo credits)";
 const GAP_MS = 250; // between requests: one at a time, never a burst
-const SKIP = /flag|logo|seal|coat[ _]of[ _]arms|emblem|map|locator|location|orthographic|wordmark|insignia|icon|\.svg$/i;
+// whole words only: Cooper Flagg is a player, not a flag
+const SKIP = /(?:^|[^a-z])(?:flags?|logos?|seals?|coat[ _]of[ _]arms|emblem|maps?|locator|location|orthographic|wordmark|insignia|icons?|participation|diagram|chart)(?![a-z])|\.svg$/i;
 const LICENSE = /^(CC0|CC BY(-SA)? \d\.\d.*|Public domain|PD.*)$/i;
 const SMALL = new Set(["of", "the", "de", "del", "dela", "la", "and", "&", "ng", "sa", "y", "van", "von"]);
 const LEAD = new Set(["the", "a", "an", "on", "in", "at", "for", "this", "that", "these", "after", "before", "when", "while", "as", "but",
@@ -35,7 +37,7 @@ const TEAMISH = /\b(team|club|franchise|league|association|federation|tournament
 const TEAM = /\b(team|club|franchise|squad)\b/i;
 const NATION = /^(philippines|pilipinas|gilas pilipinas|gilas|vietnam|thailand|indonesia|malaysia|singapore|japan|korea|south korea|china|chinese taipei|taiwan|hong kong|australia|new zealand|usa|united states|cambodia|myanmar|laos|india|iran|qatar|saudi arabia|jordan|lebanon|guam|mongolia)$/i;
 const LEAGUES = /\b(NBA|PBA|WNBA|FIBA|UAAP|NCAA|PVL|MPVA|EASL|MPBL|UFC|PGA|LPGA|ATP|WTA|FIFA|UEFA|AFC|MLB|NFL|NHL|F1|SEA Games|Asian Games)\b/g;
-const VERSUS = /^(?:[A-Z][\w.'-]*\s+){0,1}?((?:[A-Z0-9][\w.'&-]*\s?){1,4}?)\s+(?:beats?|tops?|downs?|edges?|routs?|sweeps?|stuns?|blanks?|outlasts?|crushes|clobbers?|thrashes|whips?|survives?|holds off|dispatches|eliminates?|ousts?|defeats?|over|vs\.?|versus)\s+((?:[A-Z0-9][\w.'&-]*\s?){1,4})/;
+const VERSUS = /^(?:[A-Z][\w.'-]*\s+){0,1}?((?:[A-Z0-9][\w.'&-]*\s?){1,4}?)\s+(?:(?:rally|rallies|rallied|hold on|holds on|fight back) to\s+)?(?:beats?|tops?|downs?|edges?|routs?|sweeps?|stuns?|blanks?|outlasts?|crushes|clobbers?|thrashes|whips?|survives?|holds off|dispatches|eliminates?|ousts?|defeats?|over|vs\.?|versus)\s+((?:[A-Z0-9][\w.'&-]*\s?){1,4})/;
 
 // the story's sport, for "Philippines Vietnam" style headlines (same list as site/photos.js)
 const SPORT_OF: [string, RegExp][] = [
@@ -128,11 +130,45 @@ async function bySearch(name: string): Promise<Page | null> {
   if (!nw.every((w) => tw.includes(w)) || tw.length - nw.length > 1) return null;
   return (await byTitle([t])).get(t) || null;
 }
+// People the story names who have a Wikipedia article but no free photo there. A name alone is not proof ("Freddy
+// Gonzalez" is also a US Marine), so the article must say person, and the photo must also mention the sport.
+async function namedPhoto(ns: string[], sport: string, league: string): Promise<Photo | null> {
+  if (!ns.length || !sport) return null;
+  const d = await api("en.wikipedia.org", { action: "query", titles: ns.join("|"), redirects: "1", prop: "pageprops", ppprop: "disambiguation|wikibase-shortdesc" });
+  // deno-lint-ignore no-explicit-any
+  const people = (d.query?.pages || []).filter((p: any) => { const x = p.pageprops?.["wikibase-shortdesc"] || "";
+    return !p.missing && p.pageprops?.disambiguation === undefined && (PLAYER.test(x) || PERSON.test(x)) && !TEAMISH.test(x); })
+    .map((p: any) => strip(p.title).replace(/ \(.*\)$/, "")).slice(0, 2);
+  for (const n of people) {
+    const c = await fromFile(await commonsFile(`intitle:"${n}" ${sport}`, [n]), "player");
+    if (c) return { ...c, title: n };
+    const o = await openverse(n, [sport, league]).catch(() => null); // often slow or down: never holds up the rest
+    if (o) return o;
+  }
+  return null;
+}
+async function openverse(name: string, context: string[]): Promise<Photo | null> {
+  const q = new URLSearchParams({ q: `"${name}"`, license: "by,by-sa,cc0,pdm", page_size: "20" });
+  const r = await fetch(`https://api.openverse.org/v1/images/?${q}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return null;
+  const about = context.filter(Boolean).map(fold);
+  // deno-lint-ignore no-explicit-any
+  for (const x of ((await r.json()).results || []) as any[]) {
+    // deno-lint-ignore no-explicit-any
+    const words = fold([x.title, ...(x.tags || []).map((t: any) => t.name)].join(" "));
+    if (!has(String(x.title || ""), name) || !about.some((w) => words.includes(w)) || SKIP.test(x.title) || (x.width || 0) < 200 || !x.url || !x.foreign_landing_url) continue;
+    const site = x.source === "flickr" ? "Flickr" : x.source === "wikimedia" ? "Wikimedia Commons" : String(x.source), by = strip(x.creator).slice(0, 60) || "Unknown";
+    const license = x.license === "cc0" ? "CC0" : x.license === "pdm" ? "Public domain" : `CC ${String(x.license).toUpperCase()} ${x.license_version || ""}`.trim();
+    return { url: x.url, src: x.url, page: x.foreign_landing_url, by, site, license, licenseUrl: x.license_url || "", title: name, tier: "player",
+      credit: `${by} / ${site}`, commercial: true, retrieved: new Date().toISOString().slice(0, 10) };
+  }
+  return null;
+}
 // the first Commons photo (not a logo or map) whose title carries every `must` group of words
 async function commonsFile(query: string, must: string[], s?: Story): Promise<string | null> {
   const d = await api("commons.wikimedia.org", { action: "query", list: "search", srsearch: `${query} filetype:bitmap`, srnamespace: "6", srlimit: "12" });
   // deno-lint-ignore no-explicit-any
-  const hit = (d.query?.search || []).map((r: any) => r.title as string).find((t: string) => !SKIP.test(t) && must.every((m) => has(t, m)) && !(s && stranger(t.replace(/^File:/, ""), s)));
+  const hit = (d.query?.search || []).map((r: any) => r.title as string).find((t: string) => /\.jpe?g$/i.test(t) /* maps and charts are PNG */ && !SKIP.test(t) && must.every((m) => has(t, m)) && !(s && stranger(t.replace(/^File:/, ""), s)));
   return hit ? hit.replace(/^File:/, "") : null;
 }
 // licence, photographer, size and a thumbnail from Commons; null unless free to use and big enough
@@ -238,6 +274,8 @@ export async function findPhoto(s: Story): Promise<Photo | null> {
 
   const sport = (SPORT_OF.find(([, r]) => r.test(text.toLowerCase())) || [""])[0];
   const league = [...new Set(text.match(LEAGUES) || [])][0] || sport;
+  const named = await namedPhoto(ns, sport, league);
+  if (named) return named;
   const teams = teamsOf(s.title);
   const needSport = (t: string[]) => (t.some((x) => NATION.test(x)) && sport ? [...t, sport] : t);
   // 2 game: both teams in the file's title (national teams also need the sport: "Philippines Vietnam" alone is anything)

@@ -1,11 +1,10 @@
 // Sulyap newsroom job (Supabase Edge Function, Deno).
 //   POST /functions/v1/newsroom?step=collect  -> read every active RSS feed, store new items (headline, short summary, link)
 //   POST /functions/v1/newsroom?step=draft    -> free grouping by headline similarity, then one small Claude call per group
-//   POST /functions/v1/newsroom?step=photos   -> find and save photos for published stories not yet checked (photos.ts)
+//   POST /functions/v1/newsroom?step=photos   -> find and save photos for stories not yet checked, drafts included, so a photo is ready on approval (photos.ts)
 //   POST /functions/v1/newsroom               -> collect, then draft
-// Drafts land with status 'review' for an editor to approve, except AUTO_TOPICS (sports, entertainment), which are
-// published at once for now while those sections are thin; the site labels them "not yet reviewed by an editor"
-// (reviewed_at stays empty) and an editor can still correct or reject them.
+// Every draft lands with status 'review' and is published only when an editor approves it. (AUTO_TOPICS could let a
+// topic publish at once; sports and entertainment did until 2026-12-11. The site still labels those older briefs.)
 // Secrets: ANTHROPIC_API_KEY (set by the user in Edge Function secrets). SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
@@ -30,7 +29,7 @@ const KNOWN_STORY_WINDOW_H = 72; // recent stories Claude checks a group against
 const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached to
 
 const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
-const AUTO_TOPICS = new Set(["sports", "ent"]);
+const AUTO_TOPICS = new Set<string>([]); // none: an editor approves everything
 const SPORTS_OUTLETS = new Set(["Tiebreaker Times", "Daily Tribune"]); // feeds that carry only sports
 // Sports first: groups from sports feeds or with sports words are drafted before anything else.
 const SPORTY = /\b(gilas|pba|uaap|ncaa|fiba|nba|pvl|mpbl|boxing|boxer|bout|knockout|volleyball|basketball|football|tennis|golf|chess|olympic|sea games|asian games|athlete|coach|tournament|championship|finals?|semis?|quarterfinals?|playoffs?|league|beats|routs|edges|downs|cagers?|spikers?|booters?|e-?sports|mlbb)\b|\d{2,3}-\d{2,3}/i;
@@ -327,8 +326,8 @@ async function draft(arc?: Archive) {
 async function photos() {
   if (!(await claimRun("photos"))) return { skipped: "ran recently" };
   const { data, error } = await db.from("stories").select("id,topic,title,dek,brief")
-    .eq("status", "published").in("topic", PHOTO_TOPICS).is("photo_checked_at", null)
-    .order("published_at", { ascending: false }).limit(25);
+    .in("status", ["published", "review"]).in("topic", PHOTO_TOPICS).is("photo_checked_at", null)
+    .order("created_at", { ascending: false }).limit(25);
   if (error) throw error;
   const start = Date.now(), done: Record<string, string> = {};
   for (const s of data ?? []) {
