@@ -20,6 +20,16 @@
     "Cebu Daily News": ["#0e7490", "Cebu daily"],
     "Panay News": ["#6d28d9", "Western Visayas daily"],
     "MindaNews": ["#15803d", "Mindanao news service"],
+    "Punto Central Luzon": ["#9f1239", "Central Luzon news"],
+    "iOrbit News": ["#0369a1", "Pampanga news"],
+    "Bicol Mail": ["#4d7c0f", "Bicol weekly"],
+    "Zigzag Weekly": ["#166534", "Baguio weekly"],
+    "The Freeman": ["#991b1b", "Cebu daily"],
+    "Digicast Negros": ["#be185d", "Negros digital newsroom"],
+    "Visayan Daily Star": ["#1e40af", "Negros daily"],
+    "Mindanao Times": ["#92400e", "Davao daily"],
+    "Newsline Philippines": ["#115e59", "Davao digital newsroom"],
+    "Davao Today": ["#5b21b6", "Davao digital newsroom"],
   };
   const TOPIC_LABEL = { nation: "Nation", business: "Business", regions: "Regions", weather: "Weather", sports: "Sports", ent: "Culture" };
 

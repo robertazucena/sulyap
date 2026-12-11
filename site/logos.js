@@ -9,5 +9,13 @@ window.SULYAP_LOGOS = {
  "BusinessWorld": "logos/businessworld.png",
  "SunStar": "logos/sunstar.png",
  "Panay News": "logos/panay-news.png",
- "MindaNews": "logos/mindanews.png"
+ "MindaNews": "logos/mindanews.png",
+ "Punto Central Luzon": "logos/punto-central-luzon.png",
+ "iOrbit News": "logos/iorbit-news.jpg",
+ "Bicol Mail": "logos/bicol-mail.jpg",
+ "Zigzag Weekly": "logos/zigzag-weekly.png",
+ "Digicast Negros": "logos/digicast-negros.png",
+ "Visayan Daily Star": "logos/visayan-daily-star.jpg",
+ "Newsline Philippines": "logos/newsline-philippines.jpg",
+ "Davao Today": "logos/davao-today.png"
 };

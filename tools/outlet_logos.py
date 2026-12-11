@@ -17,6 +17,16 @@ OUTLETS = {
     "Cebu Daily News": "https://cebudailynews.inquirer.net",
     "Panay News": "https://www.panaynews.net",
     "MindaNews": "https://www.mindanews.com",
+    "Punto Central Luzon": "https://punto.com.ph",
+    "iOrbit News": "https://iorbitnews.com",
+    "Bicol Mail": "https://www.bicolmail.net",
+    "Zigzag Weekly": "https://www.zigzagweekly.net",
+    # The Freeman is left out: its pages carry the Philstar icon, so it uses the default badge.
+    "Digicast Negros": "https://digicastnegros.com",
+    "Visayan Daily Star": "https://visayandailystar.com",
+    # Mindanao Times is left out: its site icon is the WordPress default, so it uses the default badge.
+    "Newsline Philippines": "https://newsline.ph",
+    "Davao Today": "https://davaotoday.com",
 }
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 
