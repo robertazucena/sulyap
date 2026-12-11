@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sulyap.co/sitemap.xml
+Sitemap: https://sulyap.co/news-sitemap.xml

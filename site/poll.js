@@ -139,9 +139,9 @@
 
   // ---------- front-page panel ----------
   // closing hides the poll only until the reader leaves the front page or reloads; minimising is remembered
-  let closedNow = false, lastHash = location.hash;
+  let closedNow = false, lastHash = SULYAP_HERE();
   try { if (localStorage.getItem(HERO_KEY) === "closed") localStorage.removeItem(HERO_KEY); } catch {}
-  addEventListener("hashchange", () => { const home = (h) => !h || h === "#" || h === "#/"; if (!home(lastHash) || !home(location.hash)) closedNow = false; lastHash = location.hash; });
+  addEventListener("hashchange", () => { const home = (h) => !h || h === "#" || h === "#/"; if (!home(lastHash) || !home(SULYAP_HERE())) closedNow = false; lastHash = SULYAP_HERE(); });
   const heroState = () => { if (closedNow) return "closed"; try { return localStorage.getItem(HERO_KEY) || "open"; } catch { return "open"; } };
   const setHero = (s) => { closedNow = s === "closed"; if (!closedNow) try { localStorage.setItem(HERO_KEY, s); } catch {} paintHero(); };
   function paintHero() {

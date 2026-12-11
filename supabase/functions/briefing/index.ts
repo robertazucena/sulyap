@@ -89,7 +89,7 @@ function briefingMail(stories: Story[], token: string, day: string) {
   const unsub = `${SELF}?unsubscribe=${token}`;
   const date = new Date(day + "T00:00:00Z").toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
   const mins = Math.max(2, Math.round(stories.length * 0.5));
-  const link = (s: Story) => `${SITE}/#/story/${s.id}`;
+  const link = (s: Story) => `${SITE}/story/${s.id}`;
   const outlets = (s: Story) => new Set((s.outlets ?? []).map((o) => o.outlet)).size;
   const [lead, ...rest] = stories;
   const facts = (lead.facts ?? []).filter(Boolean).slice(0, 3);

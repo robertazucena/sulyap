@@ -8,7 +8,7 @@
   });
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const HOME = location.protocol.startsWith("http") ? location.origin + location.pathname : null; // sign-in links need the live site
+  const HOME = location.protocol.startsWith("http") ? location.origin + "/" : null; // sign-in links need the live site
   let user = null, member = null, editor = false, waiting = 0;
 
   // ---------- header button ----------
@@ -135,7 +135,7 @@
     : /rate limit|too many/i.test(msg) ? "Too many tries. Wait a few minutes and try again."
     : /password/i.test(msg) && /characters|short|weak/i.test(msg) ? "Use a longer password (at least 8 characters)."
     : msg || "Something went wrong. Try again.";
-  const rememberPlace = () => { try { sessionStorage.setItem("sulyap-return", location.hash || "#/"); } catch {} };
+  const rememberPlace = () => { try { sessionStorage.setItem("sulyap-return", SULYAP_HERE() || "#/"); } catch {} };
   const needsLive = () => { if (!HOME) { alertBox("Sign-in works on the live site, not on a local file."); return true; } return false; };
   const alertBox = (t) => { if (typeof toast === "function") toast(t); };
 
@@ -305,7 +305,7 @@
         : /email/i.test(desc) ? `${who === "That" ? "Your account" : who} didn’t share an email address with us. Add one there, or join with your email instead.`
         : `${who} sign-in didn’t work. Try again, or use your email instead.`), 300);
       let back = null; try { back = sessionStorage.getItem("sulyap-return"); sessionStorage.removeItem("sulyap-return"); } catch {}
-      history.replaceState(null, "", location.pathname + (back || "#/"));
+      history.replaceState(null, "", "/" + (back || "#/"));
     }
   }
   sb.auth.onAuthStateChange((event, session) => {
@@ -317,7 +317,7 @@
         await syncIn();
         // back to the story the reader was on before the Google/Facebook/email link
         let back = null; try { back = sessionStorage.getItem("sulyap-return"); sessionStorage.removeItem("sulyap-return"); } catch {}
-        if (location.search || back) history.replaceState(null, "", location.pathname + (back || location.hash));
+        if (location.search || back) history.replaceState(null, "", back ? "/" + back : location.pathname + location.hash);
         if (back && typeof route === "function") route();
         if (!was) {
           // an account made in the last week: poll.js may invite them to vote (and says welcome if it doesn't)

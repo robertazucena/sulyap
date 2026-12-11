@@ -52,7 +52,7 @@
     const now = [...stories]
       .sort((a, b) => b.outlets.length - a.outlets.length || a.mins - b.mins)
       .slice(0, 4)
-      .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: `#/story/${s.id}` }));
+      .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: storyUrl(s) }));
     // one unique representative photo per story (photos.js); credits on #/credits
     const photos = window.SULYAP_ASSIGN ? SULYAP_ASSIGN(stories) : {};
     // the newsroom's own find comes first: player, game, moment or team for sports; the person for entertainment
@@ -159,7 +159,7 @@
           <ul class="wx-tiles" data-live="wxt">${tilesWx()}</ul></section>
         <section class="panel wxd-storm" aria-labelledby="wxd-storm-h"><h3 id="wxd-storm-h">Storm watch</h3>
           <p>Sulyap does not issue warnings. Signals and rainfall advisories come from <a href="https://www.pagasa.dost.gov.ph" target="_blank" rel="noopener">PAGASA</a> and your local government.</p>
-          <ul class="rows">${news.length ? news.map((s) => `<li><span><a href="#/story/${s.id}">${esc(s.title)}</a></span><span class="qk-t">${agoM(s.mins)}</span></li>`).join("")
+          <ul class="rows">${news.length ? news.map((s) => `<li><span><a href="${storyUrl(s)}">${esc(s.title)}</a></span><span class="qk-t">${agoM(s.mins)}</span></li>`).join("")
             : '<li><span>No storm stories on Sulyap in the past 100 days.</span></li>'}</ul>
           <h4 class="sig-h">Wind signals at a glance</h4>
           <ul class="sig-key">${[["1", "39–61 km/h", "Strong winds"], ["2", "62–88 km/h", "Gale-force winds"], ["3", "89–117 km/h", "Storm-force winds"],
@@ -213,6 +213,9 @@
     get("sources?select=name,region&active=eq.true"),
   ])
     .then(async ([rows, sources]) => {
+      // a link to an older story (from a search engine, say) that is no longer among the newest 300
+      const want = +(/^#\/story\/(\d+)/.exec(SULYAP_HERE()) || [])[1];
+      if (want && !rows.some((r) => r.id === want)) rows.push(...await get(`public_stories?select=*&id=eq.${want}`).catch(() => []));
       window.SULYAP_LIVE = shape(rows, sources);
       if (!rows.length) return empty("No stories have been published yet. New briefs arrive through the day.");
       // no photo of the story's own subject? the person, group or place it is about, from Wikipedia (wiki-photos.js)
