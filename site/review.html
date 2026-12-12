@@ -410,7 +410,7 @@ async function load(selectId) {
   if (status === "review" && items.length) $("#qsub").textContent = `${items.length} waiting, oldest first. ${LISTS.review[1]}`;
   $("#list").innerHTML = items.length ? items.map(queueItem).join("") : emptyQueue();
   const first = selectId && items.find((s) => s.id === selectId) ? selectId : items[0]?.id;
-  if (first) open(first); else blank();
+  if (first) await open(first); else blank();
 }
 
 function queueItem(s) {
@@ -567,7 +567,14 @@ async function decide(to, msg) {
     await sb.from("stories").update(back).eq("id", id); await counts(); await load(id); toast("Undone.");
   };
   toast(msg || (to === "published" ? "Published. It's live on Sulyap now." : "Rejected."), msg ? null : undo);
-  await counts(); await load(next);
+  await counts(); await load(next); toTop();
+}
+
+/* phones: after a decision, slide back up to the next item */
+function toTop() {
+  if (!matchMedia("(max-width: 760px)").matches) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
 }
 
 /* keyboard: J/K move, Cmd/Ctrl+S save, Cmd/Ctrl+Enter publish */
@@ -616,7 +623,7 @@ function openNote(id) {
     const { data: { user } } = await sb.auth.getUser();
     const { error } = await sb.from("reader_notes").update({ status: to, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", n.id);
     if (error) return toast("Couldn't update the note.");
-    toast(msg); await counts(); loadNotes();
+    toast(msg); await counts(); await loadNotes(); toTop();
   };
   $("#nApprove") && ($("#nApprove").onclick = () => decideNote("approved", "Approved. It's on the story now."));
   $("#nReject") && ($("#nReject").onclick = () => decideNote("rejected", n.status === "approved" ? "Taken down." : "Rejected."));
