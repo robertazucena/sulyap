@@ -75,3 +75,9 @@ const all=()=>document.querySelectorAll(".rail[id]").forEach(upd);
 document.addEventListener("scroll",e=>{const r=e.target;r.classList&&r.classList.contains("rail")&&upd(r)},true);
 addEventListener("resize",all);addEventListener("load",all);
 const v=document.getElementById("view");v&&new MutationObserver(()=>requestAnimationFrame(all)).observe(v,{childList:!0});requestAnimationFrame(all)})();
+// Sulyap in 60 seconds: mark which sides have more circles so styles.css can fade just those edges
+(()=>{const upd=r=>{if(!r)return;const end=r.scrollWidth-r.clientWidth-2;r.toggleAttribute("data-fl",r.scrollLeft>2);r.toggleAttribute("data-fr",r.scrollLeft<end)};
+const all=()=>document.querySelectorAll(".gl-row").forEach(upd);
+document.addEventListener("scroll",e=>{const r=e.target;r.classList&&r.classList.contains("gl-row")&&upd(r)},true);
+addEventListener("resize",all);addEventListener("load",all);
+const v=document.getElementById("view");v&&new MutationObserver(()=>requestAnimationFrame(all)).observe(v,{childList:!0});requestAnimationFrame(all)})();
