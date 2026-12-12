@@ -1,8 +1,8 @@
 // Sulyap Jobs (preview): remote jobs open to people in the Philippines, read from one job site's public feed.
 // Like the news side, Sulyap shows only a short summary and sends readers to the job site to apply, credited by name.
 // Feed: Jobicy (https://jobicy.com/api/v2/remote-jobs?geo=philippines). Its terms: credit Jobicy, link to the original post.
-// The page lives at #/jobs (route() in script.js); #/jobs/<id> opens one job. Shown in the menu on local copies only
-// until it is ready (NAV in script.js). "Post a job" and job alerts are preview flows: nothing is sent or saved online yet.
+// The page lives at #/jobs (route() in script.js); #/jobs/<id> opens one job. Shown in the menu (NAV in script.js).
+// "Post a job" and job alerts are preview flows: nothing is sent or saved online yet.
 (() => {
   // 25 jobs a page (each job carries its full description: about 185 KB a page, 724 KB for all 92 as of 12 Dec 2026).
   // The first page loads with the page; "Show more jobs" fetches the next one using the feed's cursor.
