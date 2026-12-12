@@ -443,8 +443,8 @@ img.ph[src*="wikimedia.org/wikipedia/commons"]{object-position:50% 22%}
 header.top{view-transition-name:site-header}
 ::view-transition-old(root){animation:pg-out .14s ease-in both}
 ::view-transition-new(root){animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
-@keyframes pg-out{to{opacity:0}}
-@keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes pg-out{to{opacity:0;transform:translateX(14px)}}
+@keyframes pg-in{from{opacity:0;transform:translateX(-14px)}}
 #view.pg-enter{animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 /* micro-interactions: a small press on everything tappable */
@@ -561,3 +561,34 @@ header.top{view-transition-name:site-header}
   .bento .tile:not(:first-child) h3{font-size:16.5px;line-height:1.2;margin:4px 0 6px;font-stretch:88%;text-wrap:pretty}
   .bento .tile:not(:first-child) .meta{color:var(--muted);font-size:12.5px;gap:10px}
 }
+
+/* sliding pill for switches (ink.js): same look and motion as the top nav's .nav-ink */
+.has-ink{position:relative;isolation:isolate}
+.has-ink>.seg-ink{position:absolute;left:0;top:0;z-index:0;border-radius:var(--r-ctl,6px);background:var(--metal);box-shadow:inset 0 1px #ffffff38,0 6px 16px -8px #0000008c;pointer-events:none;
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.has-ink>button{position:relative;z-index:1;transition:color .25s,transform .12s ease-out}
+.has-ink>[aria-pressed=true],.has-ink>[aria-selected=true]{background:0 0!important;box-shadow:none!important;color:#fff!important}
+.has-ink>[aria-pressed=true] .jb-n{background:#ffffff2e;color:#fff}
+[data-skin=print] .has-ink>.seg-ink{box-shadow:none;border-radius:0}
+@media (prefers-reduced-motion:reduce){.has-ink>.seg-ink{transition:none}}
+
+/* top nav "More" menu (nav.js): the row shows what fits, the rest opens below More. No sideways scrolling. */
+nav.main{overflow:visible;min-width:0}
+nav.main>a[hidden]{display:none}
+.nav-more{position:relative;z-index:1;display:inline-flex;align-items:center;gap:5px;flex:none;padding:9px 12px;border:0;background:0 0;font:600 15px/1 inherit;white-space:nowrap;color:var(--muted);cursor:pointer;border-radius:var(--r-ctl,6px);transition:color .25s}
+.nav-more[hidden]{display:none}
+.nav-more svg{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.nav-more[aria-expanded=true] svg{transform:rotate(180deg)}
+.nav-more:hover,.nav-more.cur{color:var(--ink)}
+.nav-more.lit{color:#fff!important}
+.nav-pop{position:absolute;z-index:40;min-width:200px;padding:6px;border-radius:var(--r-ctl,6px);background:var(--raised);border:1px solid var(--line);box-shadow:0 24px 48px -24px #0000006b;opacity:0;transform:scale(.97);transform-origin:top right;transition:opacity .16s ease,transform .22s cubic-bezier(.22,1,.36,1)}
+.nav-pop.open{opacity:1;transform:none}
+.nav-pop a{display:block;padding:11px 14px;border-radius:var(--r-ctl,6px);font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;transition:background-color .15s}
+.nav-pop a:hover{background:var(--field)}
+.nav-pop a[aria-current=page]{background:var(--metal);color:#fff;box-shadow:inset 0 1px #ffffff38}
+[data-skin=print] .nav-more{font:700 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);padding:8px 10px}
+[data-skin=print] .nav-more.lit{color:var(--mango)!important}
+@media (prefers-reduced-motion:reduce){.nav-pop,.nav-more svg{transition:none}}
+
+/* page change, leaving (motion.js SULYAP_LEAVE): each element fades out to the right, one after another */
+#view .mx-out{opacity:0!important;transform:translateX(14px)!important;transition:opacity .18s ease-in var(--d,0ms),transform .18s ease-in var(--d,0ms)!important;pointer-events:none}

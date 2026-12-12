@@ -13,6 +13,9 @@
     ".box", ".tile", ".card", ".sc", ".rg", ".inst-col", ".pq", ".how > *", ".storm2",
     ".panel", ".tabs", ".outlets", ".src", ".credits > *", ".grid3 > *", ".split > *",
     ".paper > *", ".feature", ".keyf", ".notes", ".score", ".rail-ctl", ".empty",
+    // Jobs (jobs.js) and the full poll ballot (poll.js): same entrance as every other page
+    ".jb-head", ".jb-filters", ".jb-job:not(.sk)", ".jb-card-cta", ".jb-news", ".jb-credit", ".jb-empty",
+    ".vt-hero", ".vt-head", ".vt-jump", ".vt-race", ".vt-credits",
   ].map((s) => `#view ${s}`).join(",");
 
   const io = "IntersectionObserver" in window && !RM ? new IntersectionObserver((entries) => {
@@ -51,8 +54,34 @@
   };
   const release = () => { held = false; view.querySelectorAll(".mx:not(.mx-in)").forEach((el) => io && io.observe(el)); };
 
-  if (view) new MutationObserver(scan).observe(view, { childList: true });
+  // A new page (view's own children replaced) opens a short window in which content that a page fills in a moment
+  // later (Jobs after its feed loads, the poll after its votes load) still gets the entrance. Later redraws the
+  // reader causes (filtering jobs, voting) fall outside it, so nothing replays.
+  const SETTLE_MS = 4000;
+  let entryUntil = 0;
+  if (view) new MutationObserver((records) => {
+    if (records.some((r) => r.target === view)) entryUntil = performance.now() + SETTLE_MS;
+    if (performance.now() < entryUntil) scan();
+  }).observe(view, { childList: true, subtree: true });
   scan();
+
+  // Leaving a page (script.js pageTurn): the elements on screen fade out one by one, in reading order (row by row,
+  // left to right), each drifting a little to the right; the new page is drawn once the last has gone.
+  window.SULYAP_LEAVE = () => {
+    if (RM || !view) return Promise.resolve();
+    const vh = innerHeight, all = [...view.querySelectorAll(SEL)], set = new Set(all);
+    const els = all.filter((el) => {
+      for (let p = el.parentElement; p && p !== view; p = p.parentElement) if (set.has(p)) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh && r.width && getComputedStyle(el).opacity !== "0";
+    }).map((el) => [el, el.getBoundingClientRect()])
+      .sort((a, b) => Math.round(a[1].top / 48) - Math.round(b[1].top / 48) || a[1].left - b[1].left)
+      .map(([el]) => el).slice(0, 14);
+    if (!els.length) return Promise.resolve();
+    const STEP = 28, FADE = 180;
+    els.forEach((el, i) => { el.style.setProperty("--d", `${i * STEP}ms`); el.classList.add("mx-out"); });
+    return new Promise((r) => setTimeout(r, (els.length - 1) * STEP + FADE));
+  };
 
   // window.SULYAP_SHOWN resolves once the preloader has gone and the page is on screen (right away if
   // there is no preloader); poll.js waits for it so its welcome popup opens over the content, not the preloader
