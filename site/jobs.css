@@ -95,6 +95,9 @@
 .jb-card-cta.alt{background:var(--raised);color:var(--ink);border:1px solid var(--line)}
 .jb-card-cta h3{margin:0 0 4px;font:800 19px/1.1 var(--display);font-stretch:80%}
 .jb-card-cta p{margin:0 0 14px;font-size:14px;opacity:.78}
+.jb-card-cta p b{opacity:1;color:inherit}
+.jb-alert-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.jb-card-cta .jb-clear{color:inherit}
 .jb-news{padding:18px 20px;border-radius:var(--r-ctl,6px);border:1px solid var(--line)}
 .jb-news h3{margin:0 0 6px;font:800 17px/1.1 var(--display);font-stretch:80%}
 .jb-news a{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}

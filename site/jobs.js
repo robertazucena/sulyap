@@ -3,7 +3,9 @@
 // Feed: Jobicy (https://jobicy.com/api/v2/remote-jobs?geo=philippines). Its terms: credit Jobicy, link to the original post.
 // The page lives at #/jobs (route() in script.js); #/jobs/<id> opens one job. Shown in the menu (NAV in script.js).
 // "Post a job" sends the opening to the editor desk (submit_job in the database); once an editor approves it,
-// it shows here next to the feed (public_job_posts), marked "Posted on Sulyap". Job alerts are still a preview.
+// it shows here next to the feed (public_job_posts), marked "Posted on Sulyap".
+// Job alerts: a signed-in member saves the filters on screen (set_job_alert); the `briefing` function emails them
+// once a day when new jobs match. One alert per member; "Turn off" here or the link in the email removes it.
 (() => {
   const API = "https://awtbdzniyopcwolvrmuc.supabase.co/rest/v1";
   const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: the database only lets it read approved posts and send new ones
@@ -142,7 +144,7 @@
       <div class="jb-grid">
         <section class="jb-list" aria-live="polite"><div id="jblist">${skeleton()}</div></section>
         <aside class="jb-side">
-          <div class="jb-card-cta">${ICON.bell}<div><h3>Job alerts</h3><p>Get new jobs that match your filters in your Sulyap briefing.</p><button class="btn" data-jb="alert">Turn on alerts</button></div></div>
+          <div class="jb-card-cta" id="jbalert">${ICON.bell}<div>${alertCard()}</div></div>
           <div class="jb-card-cta alt">${ICON.brief}<div><h3>Hiring?</h3><p>Post an opening for free. An editor checks every post before it goes up.</p><button class="btn ghost" data-jb="post">Post a job</button></div></div>
           <div class="jb-news"><h3>Hiring in the news</h3><div id="jbnews"></div></div>
         </aside>
@@ -179,6 +181,7 @@
       + (hasMore ? `<div class="jb-more-wrap"><button class="jb-more" data-jb="more"${fetching ? " disabled aria-busy=\"true\"" : ""}>${fetching ? '<span class="jb-spin" aria-hidden="true"></span>Loading more jobs…' : `Show more jobs ${ICON.down}`}</button>
           <p class="jb-more-note">Showing ${JOBS.length} jobs so far${moreFailed ? " · couldn't load more, tap to try again" : ""}</p></div>` : "");
     watchMore();
+    if (ALERT === undefined) fetchAlert(); else paintAlert();
     const news = hiringNews();
     $("#jbnews").innerHTML = news.length
       ? news.map((s) => `<a href="${storyUrl(s)}"><span>${esc(s.title)}</span><small>${ago(Date.now() - s.mins * 60000).replace("Posted ", "")}</small></a>`).join("")
@@ -235,7 +238,12 @@
       if (by) scrollBy({ top: by, behavior: RM() ? "auto" : "smooth" });
     }, RM() ? 0 : 420);
   }
-  async function openWhenReady(id) { await load(); openId = null; paint(); openJob(id); }
+  // a link to one job (from a job alert email, say) may point past the first page of the feed: keep loading until it's in
+  async function openWhenReady(id) {
+    await load();
+    for (let i = 0; i < 6 && hasMore && !all().some((j) => j.id === String(id)); i++) await more();
+    openId = null; paint(); openJob(id);
+  }
 
   // "Post a job": three short steps, then a review screen. "Send for review" saves it to the editor desk (submit_job).
   const post = { step: 0, d: {}, sending: false };
@@ -260,15 +268,46 @@
     sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<form class="jb-form" id="jbform">${fs.map(field).join("")}<input class="jb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts">${post.step ? '<button type="button" class="btn ghost" data-jb="back">Back</button>' : ""}<button class="btn">Next</button></div></form>`);
   }
-  function alertSheet() {
-    const M = window.SULYAP_MEMBER, who = M?.member;
-    const desc = [filt.field !== "all" && filt.field, filt.type !== "all" && filt.type, filt.where === "ph" ? "PH-based" : filt.where === "any" ? "worldwide" : "", filt.q && `“${filt.q}”`].filter(Boolean).join(", ") || "all new jobs";
-    if (!who) return sheet(`<h2 id="jbsheet-h">Job alerts</h2><p>Job alerts come with your free Sulyap membership, in the same email as your briefing.</p>
-      <p class="jb-muted">You'd get: <b>${esc(desc)}</b>. Change the filters first to narrow it down.</p>
+  // ---------- job alerts ----------
+  let ALERT; // undefined: not known yet, null: none, else the member's saved filters
+  const describe = (f) => [f.field !== "all" && f.field, f.type !== "all" && f.type, f.where === "ph" ? "PH-based" : f.where === "any" ? "worldwide" : "", f.q && `“${f.q}”`].filter(Boolean).join(", ") || "all new jobs";
+  const asFilt = (a) => ({ q: a.q || "", where: a.open_to || "all", type: a.type || "all", field: a.field || "all" });
+  const sameAsScreen = () => ALERT && describe(asFilt(ALERT)) === describe(filt);
+  function alertCard() {
+    if (!ALERT) return `<h3>Job alerts</h3><p>Get one email a day when new jobs match your filters.</p><button class="btn" data-jb="alert">Turn on alerts</button>`;
+    return `<h3>Job alerts are on</h3><p>A daily email for <b>${esc(describe(asFilt(ALERT)))}</b>.</p>
+      <div class="jb-alert-acts">${sameAsScreen() ? "" : '<button class="btn" data-jb="alert">Use these filters</button>'}<button class="jb-clear" data-jb="alertoff">Turn off</button></div>`;
+  }
+  const paintAlert = () => { const c = $("#jbalert > div"); if (c) c.innerHTML = alertCard(); };
+  let alertReq = null;
+  function fetchAlert() { return (alertReq ||= readAlert().finally(() => { alertReq = null; })); }
+  async function readAlert() {
+    const M = window.SULYAP_MEMBER;
+    if (!M?.member) { ALERT = null; return paintAlert(); }
+    const { data } = await M.client.from("job_alerts").select("q,open_to,type,field").maybeSingle();
+    ALERT = data || null; paintAlert();
+  }
+  async function alertSheet() {
+    const M = window.SULYAP_MEMBER, desc = describe(filt);
+    if (!M?.member) return sheet(`<h2 id="jbsheet-h">Job alerts</h2><p>Job alerts are free with a Sulyap account. Sign in and we'll email you once a day when new jobs match <b>${esc(desc)}</b>.</p>
+      <p class="jb-muted">Want fewer jobs? Close this, set the filters first, then turn on alerts.</p>
       <div class="jb-form-acts"><button class="btn" data-jb="signin">Sign in or join</button></div>`);
-    try { localStorage.setItem("sulyap-job-alert", JSON.stringify({ ...filt, at: Date.now() })); } catch {}
-    sheet(`<div class="jb-done">${ICON.check}<h2 id="jbsheet-h">Alert on</h2><p>We'll include <b>${esc(desc)}</b> in your briefing.</p>
-      <p class="jb-muted">Preview: the alert is saved on this device only.<br>Emails start when job alerts launch.</p><button class="btn" data-jb="close">Done</button></div>`);
+    const { error } = await M.client.rpc("set_job_alert", { p_q: filt.q, p_open_to: filt.where, p_type: filt.type === "all" ? "" : filt.type, p_field: filt.field === "all" ? "" : filt.field });
+    if (error) return sheet(`<h2 id="jbsheet-h">Job alerts</h2><p>${/confirm/i.test(error.message) ? "Confirm your email address first. We sent you a link when you joined." : "Couldn't turn on alerts. Check your connection and try again."}</p>
+      <div class="jb-form-acts"><button class="btn" data-jb="close">OK</button></div>`);
+    const was = ALERT;
+    ALERT = { q: filt.q, open_to: filt.where, type: filt.type === "all" ? "" : filt.type, field: filt.field === "all" ? "" : filt.field };
+    paintAlert();
+    const { data: { user } } = await M.client.auth.getUser();
+    sheet(`<div class="jb-done">${ICON.check}<h2 id="jbsheet-h">${was ? "Alert updated" : "Job alerts on"}</h2>
+      <p>We'll email ${user?.email ? `<b>${esc(user.email)}</b>` : "you"} once a day when new jobs match <b>${esc(desc)}</b>.</p>
+      <p class="jb-muted">No new jobs, no email. Turn it off here or from any alert email.</p><button class="btn" data-jb="close">Done</button></div>`);
+  }
+  async function alertOff() {
+    const M = window.SULYAP_MEMBER; if (!M?.member) return;
+    const { error } = await M.client.rpc("clear_job_alert");
+    if (error) return sheet(`<h2 id="jbsheet-h">Job alerts</h2><p>Couldn't turn off alerts. Check your connection and try again.</p><div class="jb-form-acts"><button class="btn" data-jb="close">OK</button></div>`);
+    ALERT = null; paintAlert();
   }
 
   const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); // Manila date
@@ -305,6 +344,7 @@
     else if (k === "submit") submitPost(a);
     else if (k === "more") more();
     else if (k === "alert") alertSheet();
+    else if (k === "alertoff") alertOff();
     else if (k === "signin") { try { localStorage.setItem("sulyap-job-alert-want", "1"); } catch {} closeSheet(); window.SULYAP_MEMBER?.open("signin"); }
   });
   document.addEventListener("submit", (e) => {
@@ -319,8 +359,12 @@
   let qt = null;
   document.addEventListener("input", (e) => { if (e.target.id !== "jbq") return; clearTimeout(qt); qt = setTimeout(() => { filt.q = e.target.value.trim(); paint(); }, 150); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#jbsheet")?.hidden) { e.stopPropagation(); closeSheet(); } }, true);
-  // after a member signs in from the alert sheet, finish turning the alert on
-  document.addEventListener("sulyap:member", () => { if ($("#jobspg") && window.SULYAP_MEMBER?.member && localStorage.getItem("sulyap-job-alert-want")) { localStorage.removeItem("sulyap-job-alert-want"); alertSheet(); } });
+  // signing in or out: read the member's alert; after signing in from the alert sheet, finish turning it on
+  document.addEventListener("sulyap:member", async () => {
+    if (!$("#jobspg")) { ALERT = undefined; return; }
+    await fetchAlert();
+    if (window.SULYAP_MEMBER?.member && localStorage.getItem("sulyap-job-alert-want")) { localStorage.removeItem("sulyap-job-alert-want"); if (!ALERT) alertSheet(); }
+  });
 
   // the page is rebuilt on every route: fill it once the jobs are in
   const view = $("#view");

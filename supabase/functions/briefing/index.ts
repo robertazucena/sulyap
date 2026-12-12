@@ -2,8 +2,11 @@
 //   GET  ?confirm=TOKEN      -> confirms a sign-up (link in the confirmation email), shows a small page
 //   GET  ?unsubscribe=TOKEN  -> removes the address, shows a small page
 //   POST ?unsubscribe=TOKEN  -> one-click unsubscribe from mail apps (RFC 8058)
+//   GET  ?jobs_off=TOKEN     -> turns off a member's job alert (link in every job alert email)
+//   POST ?jobs_off=TOKEN     -> the same, one click from mail apps (RFC 8058)
 //   POST (cron, hourly)      -> sends pending confirmation emails; once per Manila day after 06:00,
-//                               sends the briefing (stories published since the last one) to confirmed readers
+//                               sends the briefing (stories published since the last one) to confirmed readers;
+//                               once per Manila day after 07:00, sends job alerts (new jobs matching each member's filters)
 // Does nothing until these secrets are set:
 //   RESEND_API_KEY   from resend.com (free: 3,000 emails a month, 100 a day)
 //   BRIEFING_FROM    e.g. "Sulyap <briefing@your-domain>"  (the domain must be verified in Resend)
@@ -195,6 +198,109 @@ async function sendBriefing() {
   return { day, stories: stories.length, sent, failed: mails.length - sent };
 }
 
+// ---------------------------------------------------------------- job alerts
+// Jobs come from the same two places as the Jobs page: the Jobicy feed (remote jobs open to the Philippines)
+// and openings employers posted on Sulyap that an editor approved. Links go to the job on Sulyap.
+
+const ALERT_HOUR_MNL = 7;
+const ALERT_MAX_JOBS = 10;
+const JOBS_FEED = "https://jobicy.com/api/v2/remote-jobs?geo=philippines&count=50";
+const TYPE_LABEL: Record<string, string> = { "Full time": "Full-Time", "Part time": "Part-Time", Contract: "Contract", Internship: "Internship" };
+type Job = { id: string; title: string; company: string; field: string; type: string; open: "ph" | "any"; place: string; posted: number; own: boolean };
+type Alert = { user_id: string; email: string; q: string | null; open_to: string; type: string | null; field: string | null; token: string; since: string };
+
+const plain = (s: unknown) => String(s ?? "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'")
+  .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+  .replace(/\s+/g, " ").trim();
+
+async function allJobs(): Promise<Job[]> {
+  const jobs: Job[] = [];
+  let cursor = "";
+  for (let i = 0; i < 6; i++) { // about 100 jobs in all; 6 pages of 50 is plenty
+    const r = await fetch(JOBS_FEED + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+    if (!r.ok) { console.error("jobicy", r.status); break; }
+    const d = await r.json();
+    for (const j of d.jobs ?? []) {
+      jobs.push({ id: String(j.id), title: plain(j.jobTitle), company: plain(j.companyName),
+        field: plain([].concat(j.jobIndustry ?? [])[0] ?? "Other"), type: plain([].concat(j.jobType ?? [])[0] ?? ""),
+        open: /philippin/i.test(j.jobGeo ?? "") ? "ph" : "any", place: "Remote", posted: Date.parse(j.pubDate) || 0, own: false });
+    }
+    cursor = d.nextCursor ?? "";
+    if (!d.hasMore || !cursor) break;
+  }
+  const { data: posts } = await db.from("public_job_posts").select("id,title,company,field,type,place,created_at");
+  for (const p of posts ?? []) {
+    jobs.push({ id: "s" + p.id, title: p.title, company: p.company, field: p.field || "Other", type: TYPE_LABEL[p.type] ?? p.type,
+      open: "ph", place: p.place, posted: Date.parse(p.created_at) || 0, own: true });
+  }
+  return jobs;
+}
+
+// the same matching as the Jobs page filters
+const matches = (j: Job, a: Alert) =>
+  (a.open_to === "all" || j.open === a.open_to) && (!a.type || j.type === a.type) && (!a.field || j.field === a.field) &&
+  (!a.q || `${j.title} ${j.company} ${j.field}`.toLowerCase().includes(a.q.toLowerCase()));
+const describe = (a: Alert) =>
+  [a.field, a.type, a.open_to === "ph" ? "PH-based" : a.open_to === "any" ? "worldwide" : "", a.q && `“${a.q}”`].filter(Boolean).join(", ") || "all new jobs";
+
+function jobAlertMail(jobs: Job[], a: Alert) {
+  const off = `${SELF}?jobs_off=${a.token}`;
+  const link = (j: Job) => `${SITE}/#/jobs/${encodeURIComponent(j.id)}`;
+  const shown = jobs.slice(0, ALERT_MAX_JOBS), more = jobs.length - shown.length;
+  const n = jobs.length, what = describe(a);
+  const rows = shown.map((j, i) => `<tr><td class="px" style="background:#ffffff;padding:0 32px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:${i ? `1px solid ${LINE}` : "0"}"><tr><td style="padding:18px 0">
+    <p style="margin:0;font:600 13px/1.3 ${SANS};color:${MUTED}">${esc(j.company)}</p>
+    <a href="${link(j)}" style="display:block;margin-top:4px;color:${INK};text-decoration:none;font:700 18px/1.3 ${SANS};letter-spacing:-.01em">${esc(j.title)}</a>
+    <p style="margin:6px 0 0;font:14px/1.4 ${SANS};color:#4a4a4a">${esc([j.own ? j.place : "Remote", j.type, j.field].filter(Boolean).join(" · "))}${j.own ? ` &nbsp;<span style="display:inline-block;background:${INK};color:#ffffff;font:700 11px/1 ${SANS};padding:4px 7px;border-radius:6px">Posted on Sulyap</span>` : ""}</p>
+  </td></tr></table></td></tr>`).join("");
+  const html = shell(`<tr><td class="px" style="background:${INK};padding:6px 32px 30px">
+  <p class="h1" style="margin:0;font:800 30px/1.15 ${SANS};letter-spacing:-.02em;color:#ffffff">${n} new ${n === 1 ? "job" : "jobs"} for you</p>
+  <p style="margin:10px 0 0;font:15px/1.5 ${SANS};color:#a8a49a">Matching: ${esc(what)}</p>
+</td></tr>
+<tr><td style="background:#ffffff;height:8px;line-height:8px;font-size:0">&nbsp;</td></tr>
+${rows}
+<tr><td class="px" style="background:#ffffff;border-radius:0 0 20px 20px;padding:10px 32px 30px">
+  ${more > 0 ? `<p style="margin:0 0 16px;font:14px/1.5 ${SANS};color:${MUTED}">And ${more} more on the Jobs page.</p>` : ""}
+  ${button(`${SITE}/#/jobs`, "See all jobs")}
+  <p style="margin:22px 0 0;font:13px/1.6 ${SANS};color:${MUTED}">Never pay a fee to apply for a job. You get this email because you turned on job alerts on Sulyap. <a href="${off}" style="color:${MUTED}">Stop job alerts</a></p>
+</td></tr>`, { kicker: "Job alerts", pre: `${shown[0].title} at ${shown[0].company}${n > 1 ? `, and ${n - 1} more` : ""}` });
+  return {
+    subject: n === 1 ? `New job: ${shown[0].title}` : `${n} new jobs for you`,
+    html,
+    text: `${n} new ${n === 1 ? "job" : "jobs"} matching: ${what}\n\n` + shown.map((j) => `${j.title}, ${j.company}\n${link(j)}`).join("\n\n") +
+      `\n\nSee all jobs: ${SITE}/#/jobs\nStop job alerts: ${off}`,
+    headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
+}
+
+async function sendJobAlerts() {
+  const now = mnl();
+  if (now.getUTCHours() < ALERT_HOUR_MNL) return { skipped: "before 07:00 Manila" };
+  const day = now.toISOString().slice(0, 10);
+  const { data: alerts, error } = await db.rpc("job_alert_recipients");
+  if (error) throw error;
+  if (!alerts?.length) return { skipped: "no alerts" };
+  const { error: claim } = await db.from("job_alert_log").insert({ day }); // a second run the same day stops here
+  if (claim) return { skipped: "already sent today" };
+
+  const jobs = await allJobs();
+  if (!jobs.length) return { skipped: "no jobs loaded" };
+  const mails: Record<string, unknown>[] = [], emailed: string[] = [], checked: string[] = [];
+  for (const a of alerts as Alert[]) {
+    const since = Date.parse(a.since);
+    const fresh = jobs.filter((j) => j.posted > since && matches(j, a)).sort((x, y) => y.posted - x.posted);
+    if (fresh.length) { mails.push({ to: a.email, ...jobAlertMail(fresh, a) }); emailed.push(a.user_id); } else checked.push(a.user_id);
+  }
+  const sent = mails.length ? await sendBatch(mails) : 0;
+  const at = new Date().toISOString();
+  // move each alert's "since" forward, unless its email may not have gone (then those jobs come again tomorrow)
+  const done = sent === mails.length ? checked.concat(emailed) : checked;
+  if (done.length) await db.from("job_alerts").update({ last_sent_at: at }).in("user_id", done);
+  await db.from("job_alert_log").update({ alerts: alerts.length, sent, failed: mails.length - sent, at }).eq("day", day);
+  return { day, alerts: alerts.length, jobs: jobs.length, sent, failed: mails.length - sent };
+}
+
 // ---------------------------------------------------------------- pages
 
 const page = (title: string, msg: string, status = 200) =>
@@ -205,7 +311,7 @@ const page = (title: string, msg: string, status = 200) =>
 
 Deno.serve(async (req) => {
   const q = new URL(req.url).searchParams;
-  const confirm = q.get("confirm"), unsub = q.get("unsubscribe");
+  const confirm = q.get("confirm"), unsub = q.get("unsubscribe"), jobsOff = q.get("jobs_off");
   try {
     if (confirm) {
       if (!uuid.test(confirm)) return page("Link not recognised", "This confirmation link is incomplete.", 400);
@@ -221,9 +327,18 @@ Deno.serve(async (req) => {
         ? new Response("ok")
         : page("Unsubscribed", "You won't get the Sulyap briefing any more. Your address has been deleted.");
     }
+    if (jobsOff) {
+      if (uuid.test(jobsOff)) await db.from("job_alerts").delete().eq("token", jobsOff);
+      return req.method === "POST"
+        ? new Response("ok")
+        : page("Job alerts off", "You won't get job alert emails any more. You can turn them on again from the Jobs page.");
+    }
     if (req.method !== "POST") return new Response("POST only", { status: 405 });
     if (!RESEND || !FROM || !SITE) return Response.json({ skipped: "not configured: set RESEND_API_KEY, BRIEFING_FROM, SITE_URL" });
-    return Response.json({ confirmations: await sendConfirmations(), briefing: await sendBriefing() });
+    const confirmations = await sendConfirmations(), briefing = await sendBriefing();
+    let jobAlerts: unknown;
+    try { jobAlerts = await sendJobAlerts(); } catch (e) { console.error("job alerts", e); jobAlerts = { error: e instanceof Error ? e.message : String(e) }; }
+    return Response.json({ confirmations, briefing, jobAlerts });
   } catch (e) {
     console.error(e);
     return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });

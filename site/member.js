@@ -287,8 +287,8 @@
     if (user) sb.rpc("is_editor").then(async ({ data }) => {
       editor = data === true; if (!editor) return;
       const c = (t, k, v) => sb.from(t).select("id", { count: "exact", head: true }).eq(k, v).then((r) => r.count || 0);
-      const [a, b] = await Promise.all([c("stories", "status", "review"), c("reader_notes", "status", "pending")]);
-      waiting = a + b;
+      const [a, b, j] = await Promise.all([c("stories", "status", "review"), c("reader_notes", "status", "pending"), c("job_posts", "status", "pending")]);
+      waiting = a + b + j;
     });
     if (user) { const { data } = await sb.from("members").select("display_name,theme,skin,banned").eq("user_id", user.id).maybeSingle(); member = data || { display_name: (user.user_metadata?.full_name || user.email || "Reader").split(" ")[0] }; }
     paintBtn(); paintNotes();
