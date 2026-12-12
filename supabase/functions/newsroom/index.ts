@@ -80,7 +80,11 @@ function parseFeed(xml: string): FeedItem[] {
     // Feed summaries only, trimmed: Sulyap never stores article bodies.
     const summary = clean(tag(b, "description") || tag(b, "summary")).slice(0, 400);
     const date = clean(tag(b, "pubDate") || tag(b, "published") || tag(b, "updated") || tag(b, "dc:date"));
-    const t = date ? Date.parse(date) : NaN;
+    let t = date ? Date.parse(date) : NaN;
+    // Some WordPress posts (seen on Cebu Daily News and the Inquirer) give Manila time labelled as UTC, so the
+    // date lands up to 8 hours in the future. Shift those back 8 hours; anything still in the future becomes now.
+    const soon = Date.now() + 5 * 60_000;
+    if (t > soon) t = t - 8 * 3600_000 <= soon ? t - 8 * 3600_000 : Date.now();
     out.push({ url, title: title.slice(0, 300), summary, published_at: isNaN(t) ? null : new Date(t).toISOString() });
   }
   return out;
