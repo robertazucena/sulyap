@@ -35,6 +35,10 @@
 
   const minsAgo = (iso) => (iso ? Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0);
 
+  // how "hot" a story is: every outlet report counts, weighted by its own age (hours), so a story
+  // that many newsrooms cover right now beats one that piled up reports days ago. Mirrors hot() in script.js.
+  const hot = (s) => s.outlets.reduce((t, o) => t + Math.pow(o[1] / 60 + 2, -1.5), 0) || Math.pow(s.mins / 60 + 2, -1.5);
+
   function shape(rows, sources) {
     // outlets we still follow; ones we stopped reading stay known so their older stories keep colour and region
     const outlets = {}, former = {};
@@ -56,12 +60,14 @@
       facts: r.facts || [],
       updates: (r.updates || []).map((u) => [minsAgo(u.at), u.body]),
       // [outlet name, minutes since the outlet published, link to the outlet's own article]
-      outlets: (r.outlets || []).map((o) => [o.outlet, minsAgo(o.at), o.url]),
+      // a time in the future is a feed timezone error: fall back to when the story was published
+      outlets: (r.outlets || []).map((o) => [o.outlet, minsAgo(Date.parse(o.at) > Date.now() + 300000 ? r.published_at : o.at), o.url]),
       photoChecked: !!r.photo_checked, // the newsroom has looked for this story's photo (stories.photo)
     }));
     for (const st of stories) for (const [name] of st.outlets) if (!outlets[name]) outlets[name] = former[name] || ["#475569", "News outlet", "National"];
     const now = [...stories]
-      .sort((a, b) => b.outlets.length - a.outlets.length || a.mins - b.mins)
+      // same order as the front page: coverage weighted by freshness, so older stories give way to new ones
+      .sort((a, b) => hot(b) - hot(a) || a.mins - b.mins)
       .slice(0, 4)
       .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: storyUrl(s) }));
     // one unique representative photo per story (photos.js); credits on #/credits
