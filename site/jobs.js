@@ -366,7 +366,38 @@
     if (window.SULYAP_MEMBER?.member && localStorage.getItem("sulyap-job-alert-want")) { localStorage.removeItem("sulyap-job-alert-want"); if (!ALERT) alertSheet(); }
   });
 
+  // ---------- job board on the front page ----------
+  // home() in script.js leaves an empty #jobshome; it is filled here with the six newest openings (Sulyap posts first).
+  // Each card opens the job on the Jobs page. If nothing loads, the section stays hidden.
+  const HOME_N = 6;
+  function paintHome() {
+    const el = $("#jobshome"); if (!el || el.dataset.done) return;
+    const jobs = all().filter(live), pick = jobs.filter((j) => j.own).concat(jobs.filter((j) => !j.own).sort((a, b) => b.posted - a.posted)).slice(0, HOME_N);
+    if (!pick.length) return;
+    el.dataset.done = 1;
+    el.innerHTML = `<div class="sec-h"><h2>Jobs<span class="cnt">${jobs.length}${hasMore ? "+" : ""}</span></h2><a href="#/jobs">All jobs</a></div>
+      <p class="jb-home-dek">Remote work open to people in the Philippines, plus openings employers post on Sulyap.</p>
+      <div class="jb-home-grid">${pick.map((j) => `<a class="jb-tile" href="#/jobs/${encodeURIComponent(j.id)}">${logo(j)}
+        <span class="jb-tile-main"><small>${esc(j.company)}</small><b>${esc(j.title)}</b>
+        <span class="jb-tile-meta">${[j.own ? "Posted on Sulyap" : j.where === "ph" ? "For PH-based applicants" : "Open worldwide", j.type, ago(j.posted)].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("")}</div>
+      <p class="jb-home-foot"><a href="#/jobs">Browse all jobs</a><span>Hiring? <a href="#/jobs" data-home-post>Post a job</a>, free.</span></p>`;
+    el.hidden = false;
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-home-post]")) return;
+    try { sessionStorage.setItem("sulyap-jobs-post", "1"); } catch {}
+  });
+
   // the page is rebuilt on every route: fill it once the jobs are in
   const view = $("#view");
-  if (view) new MutationObserver(() => { if ($("#jobspg")?.getAttribute("aria-busy")) load().then(paint); }).observe(view, { childList: true });
+  const onView = () => {
+    if ($("#jobspg")?.getAttribute("aria-busy")) load().then(() => {
+      paint();
+      // "Post a job" on the front page: open the form once the Jobs page is drawn
+      let want = false; try { want = !!sessionStorage.getItem("sulyap-jobs-post"); sessionStorage.removeItem("sulyap-jobs-post"); } catch {}
+      if (want) { post.step = 0; post.d = {}; postSheet(); }
+    });
+    if ($("#jobshome") && !$("#jobshome").dataset.done) load().then(paintHome);
+  };
+  if (view) { new MutationObserver(onView).observe(view, { childList: true }); onView(); }
 })();

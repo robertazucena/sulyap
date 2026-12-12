@@ -14,8 +14,10 @@
     ".panel", ".tabs", ".outlets", ".src", ".credits > *", ".grid3 > *", ".split > *",
     ".paper > *", ".feature", ".keyf", ".notes", ".score", ".rail-ctl", ".empty",
     // Jobs (jobs.js) and the full poll ballot (poll.js): same entrance as every other page
-    ".jb-head", ".jb-filters", ".jb-job:not(.sk)", ".jb-card-cta", ".jb-news", ".jb-credit", ".jb-empty",
-    ".vt-hero", ".vt-head", ".vt-jump", ".vt-race", ".vt-credits",
+    ".jb-tile", ".jb-home-dek", ".jb-home-foot", ".jb-head", ".jb-filters", ".jb-job:not(.sk)", ".jb-card-cta", ".jb-news", ".jb-credit", ".jb-empty",
+    ".vt-hero", ".vt-head", ".vt-jump", ".vt-credits",
+    // each race comes in piece by piece: its heading, the search bar, then every name card in reading order
+    ".vt-rh", ".vt-tools", ".vt-card", ".vt-row", ".vt-actions",
   ].map((s) => `#view ${s}`).join(",");
 
   const io = "IntersectionObserver" in window && !RM ? new IntersectionObserver((entries) => {

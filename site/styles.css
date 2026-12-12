@@ -592,3 +592,16 @@ nav.main>a[hidden]{display:none}
 
 /* page change, leaving (motion.js SULYAP_LEAVE): each element fades out to the right, one after another */
 #view .mx-out{opacity:0!important;transform:translateX(14px)!important;transition:opacity .18s ease-in var(--d,0ms),transform .18s ease-in var(--d,0ms)!important;pointer-events:none}
+/* Rail arrows (Latest news and other rows): a matching pair, 6px corners, filled on hover, faded at the ends */
+.rail-ctl .rbtn{width:44px;height:44px;margin:0;border-radius:var(--r-ctl,6px);border:1px solid var(--line);background:var(--raised);color:var(--ink);cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,opacity .18s ease,transform .12s ease}
+.rail-ctl .rbtn[data-dir="-1"],.rail-ctl .rbtn[data-dir="1"]{background:var(--raised);color:var(--ink);margin-left:0}
+.rail-ctl .rbtn svg{transition:transform .18s ease}
+.rail-ctl .rbtn:hover{filter:none;background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.rail-ctl .rbtn[data-dir="-1"]:hover svg{transform:translateX(-2px)}
+.rail-ctl .rbtn[data-dir="1"]:hover svg{transform:translateX(2px)}
+.rail-ctl .rbtn:active{transform:scale(.94)}
+.rail-ctl .rbtn:focus-visible{outline:0;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--mango)}
+.rail-ctl .rbtn[aria-disabled=true]{opacity:.35;cursor:default;background:var(--raised);border-color:var(--line);color:var(--ink);transform:none}
+.rail-ctl .rbtn[aria-disabled=true] svg{transform:none}
+[data-skin=print] .rail-ctl .rbtn{border-radius:0}
+@media (prefers-reduced-motion:reduce){.rail-ctl .rbtn,.rail-ctl .rbtn svg{transition:none}.rail-ctl .rbtn:hover svg{transform:none}}

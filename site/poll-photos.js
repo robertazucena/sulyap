@@ -42,7 +42,7 @@ window.SULYAP_POLL_PHOTOS = {
 "by": "Department of Transportation",
 "license": "Public domain",
 "licenseUrl": "",
-"page": "https://commons.wikimedia.org/wiki/File:Vince_Dizon_inspecting_the_North%E2%80%93South_Commuter_Railway.jpg",
+"page": "https://commons.wikimedia.org/wiki/File:Vince_Dizon_DOTr.jpg",
 "site": "Wikimedia Commons"
 },
 "p_padilla": {
