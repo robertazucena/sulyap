@@ -185,6 +185,11 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
 
 /* inbox message */
 .msg{font:400 19px/1.65 var(--serif);white-space:pre-wrap;margin:8px 0 22px}
+.jfacts{display:grid;gap:10px;margin:0 0 22px;font-size:15px}
+.jfacts div{display:grid;grid-template-columns:110px 1fr;gap:12px}
+.jfacts dt{color:var(--muted);font-weight:600}
+.jfacts dd{margin:0;overflow-wrap:anywhere}
+.jfacts a{color:var(--ink)}
 .tag{display:inline-block;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:2px 10px;font-size:12.5px;font-weight:600;margin-right:6px}
 .tag.open{background:var(--red);border-color:var(--red);color:#fff}
 
@@ -254,6 +259,7 @@ header.top{view-transition-name:site-header}
     <button class="tab" role="tab" data-s="rejected" aria-selected="false">Rejected <span class="count" id="c-rejected"></span></button>
     <button class="tab" role="tab" data-s="inbox" aria-selected="false">Inbox <span class="count" id="c-inbox"></span></button>
     <button class="tab" role="tab" data-s="notes" aria-selected="false">Reader notes <span class="count" id="c-notes"></span></button>
+    <button class="tab" role="tab" data-s="jobs" aria-selected="false">Jobs <span class="count" id="c-jobs"></span></button>
     <button class="tab" role="tab" data-s="stats" aria-selected="false">Stats</button>
   </nav>
   <div class="sp"></div>
@@ -314,6 +320,7 @@ const LISTS = {
   rejected: ["Rejected", "Drafts that will not run. Move one back if you change your mind."],
   inbox: ["Inbox", ""],
   notes: ["Reader notes", "Notes from members. Nothing appears on the site until you approve it."],
+  jobs: ["Jobs", "Openings employers posted. Nothing appears on the Jobs page until you approve it."],
   stats: ["Stats", "Sign-ups and reader activity. Times are Manila time."],
 };
 
@@ -381,10 +388,11 @@ function nextRun() {
 /* ---------------- lists ---------------- */
 async function counts() {
   const q = (s) => sb.from("stories").select("id", { count: "exact", head: true }).eq("status", s);
-  const [r, p, j, m, n] = await Promise.all([q("review"), q("published"), q("rejected"),
+  const [r, p, j, m, n, jp] = await Promise.all([q("review"), q("published"), q("rejected"),
     sb.from("messages").select("id", { count: "exact", head: true }).eq("handled", false),
-    sb.from("reader_notes").select("id", { count: "exact", head: true }).eq("status", "pending")]);
-  $("#c-notes").textContent = n.count || "";
+    sb.from("reader_notes").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    sb.from("job_posts").select("id", { count: "exact", head: true }).eq("status", "pending")]);
+  $("#c-notes").textContent = n.count || ""; $("#c-jobs").textContent = jp.count || "";
   $("#c-review").textContent = r.count || ""; $("#c-published").textContent = p.count || "";
   $("#c-rejected").textContent = j.count || ""; $("#c-inbox").textContent = m.count || "";
 }
@@ -396,10 +404,11 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = async () => {
 }));
 
 async function load(selectId) {
-  $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes" || status === "stats");
+  $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes" || status === "jobs" || status === "stats");
   $("#qtitle").textContent = LISTS[status][0]; $("#qsub").textContent = LISTS[status][1];
   if (status === "inbox") return loadInbox(selectId);
   if (status === "notes") return loadNotes(selectId);
+  if (status === "jobs") return loadJobPosts(selectId);
   if (status === "stats") return loadStats();
   const order = status === "published" ? "published_at" : "created_at";
   const { data, error } = await sb.from("stories")
@@ -435,6 +444,7 @@ $("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".q"); if (!b) return;
   if (b.dataset.mid) return openMsg(+b.dataset.mid);
   if (b.dataset.nid) return openNote(+b.dataset.nid);
+  if (b.dataset.jid) return openJobPost(+b.dataset.jid);
   if (dirty) await save(true);
   open(+b.dataset.id);
 });
@@ -635,6 +645,60 @@ function openNote(id) {
     await sb.from("reader_notes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("user_id", n.user_id).eq("status", "pending");
     toast("Blocked. Their waiting notes were rejected and they can't post again."); await counts(); loadNotes();
   };
+}
+
+/* ---------------- job posts ---------------- */
+let jposts = [];
+const JOB_STATE = { pending: "Waiting", approved: "On the Jobs page", rejected: "Rejected" };
+async function loadJobPosts(selectId) {
+  const { data, error } = await sb.from("job_posts").select("*,job_post_contacts(email)").order("created_at", { ascending: false }).limit(200);
+  if (error) return toast("Couldn't load job posts.");
+  const rank = { pending: 0, approved: 1, rejected: 2 };
+  jposts = data.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === "pending" ? a.id - b.id : 0)); // waiting ones oldest first
+  const waiting = jposts.filter((p) => p.status === "pending").length;
+  if (waiting) $("#qsub").textContent = `${waiting} waiting, oldest first. ${LISTS.jobs[1]}`;
+  $("#list").innerHTML = jposts.length ? jposts.map((p) => `<li><button class="q" data-jid="${p.id}" aria-current="false" style="${p.status === "pending" ? "" : "opacity:.6"}">
+      <h3>${esc(p.title)}</h3>
+      <div class="row"><span>${esc(p.company)}, ${ago(p.created_at)}</span>${p.status === "pending" ? '<span class="flag">Waiting</span>' : ""}</div></button></li>`).join("")
+    : `<li class="qempty"><b>No job posts yet.</b>When an employer uses "Post a job" on the Jobs page, it waits here for you.</li>`;
+  const id = selectId ?? jposts.find((p) => p.status === "pending")?.id ?? jposts[0]?.id;
+  if (id) openJobPost(id); else { current = null; $("#page").innerHTML = '<div class="blank"><div><b>All clear</b>No job posts waiting.</div></div>'; }
+}
+function openJobPost(id) {
+  const p = jposts.find((x) => x.id === id); if (!p) return;
+  current = null;
+  document.querySelectorAll(".q").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.jid === id)));
+  const c = [].concat(p.job_post_contacts || [])[0], email = c?.email || "";
+  const safeLink = /^https?:\/\//i.test(p.link) ? p.link : "";
+  let host = ""; try { host = new URL(p.link).hostname; } catch {}
+  const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "";
+  const day = (d) => new Date(d + "T00:00:00+08:00").toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
+  const ended = p.deadline && p.deadline < new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  $("#page").innerHTML = `<div class="sheet">
+    <p class="hint" style="font-size:14px">${esc(p.company)}</p>
+    <h2 style="margin:4px 0 14px">${esc(p.title)}</h2>
+    ${p.about ? `<div class="msg">${esc(p.about)}</div>` : '<p class="hint" style="font-size:14px">No description given. Readers will see only the facts below and the link.</p>'}
+    <dl class="jfacts">
+      ${row("Field", esc(p.field || "Other"))}${row("Where", esc(p.place))}${row("Type", esc(p.type))}${row("Pay", esc(p.pay || ""))}
+      ${row("Apply by", p.deadline ? esc(day(p.deadline)) + (ended ? " (passed, so it won't show)" : "") : "")}
+      ${row("Apply link", safeLink ? `<a href="${esc(safeLink)}" target="_blank" rel="noopener nofollow">${esc(host || p.link)}</a>` : esc(p.link))}
+      ${row("Sent by", email ? `<a href="mailto:${esc(email)}?subject=${encodeURIComponent("Your job post on Sulyap: " + p.title)}">${esc(email)}</a>` : "")}
+    </dl>
+    <p class="byline"><span class="tag${p.status === "pending" ? " open" : ""}">${JOB_STATE[p.status]}</span> Sent ${ago(p.created_at)}.</p>
+    <p class="hint" style="font-size:14px">Open the apply link before approving. Approve real openings from a real employer. Reject posts that ask applicants for money, hide who is hiring, or link somewhere unrelated.</p>
+  </div>
+  <div class="actions">
+    ${p.status !== "approved" ? '<button class="btn dark" id="jApprove">Approve</button>' : ""}
+    ${p.status !== "rejected" ? `<button class="btn" id="jReject">${p.status === "approved" ? "Take down" : "Reject"}</button>` : ""}
+    <span class="sp"></span></div>`;
+  const decideJob = async (to, msg) => {
+    const { data: { user } } = await sb.auth.getUser();
+    const { error } = await sb.from("job_posts").update({ status: to, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", p.id);
+    if (error) return toast("Couldn't update the job post.");
+    toast(msg); await counts(); await loadJobPosts(); toTop();
+  };
+  $("#jApprove") && ($("#jApprove").onclick = () => decideJob("approved", "Approved. It's on the Jobs page now."));
+  $("#jReject") && ($("#jReject").onclick = () => decideJob("rejected", p.status === "approved" ? "Taken down." : "Rejected."));
 }
 
 /* ---------------- stats ---------------- */

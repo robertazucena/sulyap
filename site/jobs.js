@@ -2,8 +2,16 @@
 // Like the news side, Sulyap shows only a short summary and sends readers to the job site to apply, credited by name.
 // Feed: Jobicy (https://jobicy.com/api/v2/remote-jobs?geo=philippines). Its terms: credit Jobicy, link to the original post.
 // The page lives at #/jobs (route() in script.js); #/jobs/<id> opens one job. Shown in the menu (NAV in script.js).
-// "Post a job" and job alerts are preview flows: nothing is sent or saved online yet.
+// "Post a job" sends the opening to the editor desk (submit_job in the database); once an editor approves it,
+// it shows here next to the feed (public_job_posts), marked "Posted on Sulyap". Job alerts are still a preview.
 (() => {
+  const API = "https://awtbdzniyopcwolvrmuc.supabase.co/rest/v1";
+  const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: the database only lets it read approved posts and send new ones
+  const FIELDS = ["Admin & Virtual Assistance", "Business Development", "Content & Editorial", "Creative & Design", "Customer Support & Success",
+    "Data Science & Analytics", "Education & E-learning", "Finance & Accounting", "Healthcare & Medical", "HR & Recruiting", "Legal & Compliance",
+    "Marketing & Sales", "Product & Operations", "Project & Program Management", "QA & Testing", "Sales", "Software Engineering",
+    "Technical Support", "Web, UI & UX Design", "Other"];
+  const TYPE_LABEL = { "Full time": "Full-Time", "Part time": "Part-Time", "Contract": "Contract", "Internship": "Internship" }; // the feed's labels
   // 25 jobs a page (each job carries its full description: about 185 KB a page, 724 KB for all 92 as of 12 Dec 2026).
   // The first page loads with the page; "Show more jobs" fetches the next one using the feed's cursor.
   const FEED = "https://jobicy.com/api/v2/remote-jobs?geo=philippines&count=25";
@@ -43,18 +51,39 @@
     posted: Date.parse(j.pubDate) || 0,
     expires: Date.parse(j.expiryDate) || 0,
   });
+  // an opening an employer posted on Sulyap and an editor approved
+  const shapePost = (p) => ({
+    id: "s" + p.id, own: true,
+    url: p.link, title: p.title, company: p.company, logo: "",
+    field: p.field || "Other",
+    type: TYPE_LABEL[p.type] || p.type || "",
+    level: "", pay: p.pay || "",
+    where: "ph", geo: p.place,
+    excerpt: p.about || "",
+    posted: Date.parse(p.created_at) || 0,
+    expires: p.deadline ? Date.parse(p.deadline + "T23:59:59+08:00") : 0,
+  });
+  let POSTS = [];
+  const loadPosts = () => fetch(`${API}/public_job_posts?select=*&order=created_at.desc&limit=100`, { headers: { apikey: KEY } })
+    .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+    .then((rows) => { POSTS = rows.map(shapePost); })
+    .catch((e) => { console.warn("job posts unavailable", e); POSTS = []; });
+  const all = () => POSTS.concat(JOBS || []);
   const live = (j) => j.title && j.url && (!j.expires || j.expires > Date.now());
   const save = () => { try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), v: JOBS, cursor, hasMore })); } catch {} };
   const page = (after) => fetch(FEED + (after ? "&cursor=" + encodeURIComponent(after) : ""))
     .then((r) => r.ok ? r.json() : Promise.reject(r.status))
     .then((d) => { cursor = d.nextCursor || null; hasMore = !!(d.hasMore && cursor); return (d.jobs || []).map(shape).filter(live); });
+  // the feed is cached on the device for half an hour; posts on Sulyap are not, so a new approval shows on the next visit
   function load() {
     if (loading) return loading;
+    let feed = null;
     try {
       const c = JSON.parse(localStorage.getItem(CACHE) || "null");
-      if (c && Date.now() - c.t < CACHE_MIN * 60000) { JOBS = c.v; cursor = c.cursor; hasMore = c.hasMore; return (loading = Promise.resolve()); }
+      if (c && Date.now() - c.t < CACHE_MIN * 60000) { JOBS = c.v; cursor = c.cursor; hasMore = c.hasMore; feed = Promise.resolve(); }
     } catch {}
-    loading = page(null).then((jobs) => { JOBS = jobs; save(); }).catch(() => { failed = true; JOBS = []; });
+    feed ||= page(null).then((jobs) => { JOBS = jobs; failed = false; save(); }).catch(() => { failed = true; JOBS = []; });
+    loading = Promise.all([feed, loadPosts()]).finally(() => { setTimeout(() => { loading = null; }, CACHE_MIN * 60000); });
     return loading;
   }
   // Scrolling near the end of the list loads the next 25 on its own; the button stays as a fallback (and for keyboards)
@@ -87,9 +116,9 @@
   const closes = (t) => { if (!t) return ""; const d = Math.ceil((t - Date.now()) / DAY); return d <= 7 ? `<span class="jb-badge hot">Closes ${d <= 1 ? "tomorrow" : `in ${d} days`}</span>` : ""; };
   const initials = (n) => esc(n.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase());
   const logo = (j, big) => `<span class="jb-logo${big ? " big" : ""}" data-i="${initials(j.company)}">${j.logo ? `<img src="${esc(j.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
-  const whereTag = (j) => j.where === "ph" ? '<span class="jb-badge ph">For PH-based applicants</span>' : '<span class="jb-badge">Open worldwide</span>';
-  const fields = () => [...new Set((JOBS || []).map((j) => j.field))].sort();
-  const types = () => [...new Set((JOBS || []).map((j) => j.type).filter(Boolean))].sort();
+  const whereTag = (j) => j.own ? "" : j.where === "ph" ? '<span class="jb-badge ph">For PH-based applicants</span>' : '<span class="jb-badge">Open worldwide</span>';
+  const fields = () => [...new Set(all().map((j) => j.field))].sort();
+  const types = () => [...new Set(all().map((j) => j.type).filter(Boolean))].sort();
   const match = (j, o = {}) => { const f = { ...filt, ...o };
     return (f.where === "all" || j.where === f.where) && (f.type === "all" || j.type === f.type) && (f.field === "all" || j.field === f.field)
       && (!f.q || `${j.title} ${j.company} ${j.field}`.toLowerCase().includes(f.q.toLowerCase())); };
@@ -118,7 +147,7 @@
           <div class="jb-news"><h3>Hiring in the news</h3><div id="jbnews"></div></div>
         </aside>
       </div>
-      <p class="jb-credit">Listings from <a href="${SOURCE.home}" target="_blank" rel="noopener">${SOURCE.name}</a>. Sulyap shows a short summary only; every application happens on the job site. Always check a job on the employer's own site, and never pay to apply.</p>
+      <p class="jb-credit">Listings from <a href="${SOURCE.home}" target="_blank" rel="noopener">${SOURCE.name}</a>, plus openings employers post on Sulyap (marked “Posted on Sulyap”) once an editor checks them. Sulyap shows a short summary only; every application happens on the job site or the employer's page. Always check a job on the employer's own site, and never pay to apply.</p>
     </div>
     <div class="jb-sheet" id="jbsheet" hidden><div class="jb-sheet-bg" data-jb="close"></div><div class="jb-sheet-box" role="dialog" aria-modal="true" aria-labelledby="jbsheet-h" tabindex="-1"><button class="jb-x" data-jb="close" aria-label="Close">${ICON.x}</button><div id="jbsheet-in"></div></div></div>`;
   };
@@ -128,22 +157,22 @@
     const pg = $("#jobspg"); if (!pg) return;
     pg.removeAttribute("aria-busy");
     // each choice shows how many jobs it would give with the other filters as they are
-    const nWhere = (v) => (JOBS || []).filter((j) => match(j, { where: v })).length;
+    const nWhere = (v) => all().filter((j) => match(j, { where: v })).length;
     const seg = (v, label) => `<button class="${filt.where === v ? "on" : ""}" data-f="where" data-v="${v}" aria-pressed="${filt.where === v}">${label}<span class="jb-n">${nWhere(v)}${hasMore ? "+" : ""}</span></button>`;
     const sel = (k, label, all, opts) => `<label class="jb-sel${filt[k] !== "all" ? " on" : ""}"><span>${label}</span><select data-sel="${k}" aria-label="${label}">
       <option value="all">${all}</option>${opts.map((o) => `<option value="${esc(o)}"${filt[k] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
     const any = filt.where !== "all" || filt.type !== "all" || filt.field !== "all" || filt.q;
-    const list = (JOBS || []).filter((j) => match(j));
+    const list = all().filter((j) => match(j));
     let n = 0;
     $("#jbfilters").innerHTML = `<div class="jb-seg" role="group" aria-label="Open to">${seg("all", "Everyone")}${seg("ph", "PH-based")}${seg("any", "Worldwide")}</div>
       ${sel("type", "Type", "Any type", types())}${sel("field", "Field", "All fields", fields())}
       <div class="jb-end">${any ? '<button class="jb-clear" data-jb="reset">Clear</button>' : ""}<p class="jb-total" aria-live="polite"><b>${list.length}${hasMore ? "+" : ""}</b> ${list.length === 1 && !hasMore ? "job" : "jobs"}${filt.q ? ` for “${esc(filt.q)}”` : ""}</p></div>`;
-    $("#jblist").innerHTML = failed
+    $("#jblist").innerHTML = failed && !POSTS.length
       ? `<div class="jb-empty"><b>Jobs couldn't load right now.</b><p>Please try again in a few minutes.</p></div>`
       : (list.length
         ? list.map((j) => { const on = openId === j.id, nu = fresh.has(j.id) ? ++n : 0; return `<article class="jb-job${on ? " open" : ""}${nu ? " jb-new" : ""}" id="job-${esc(j.id)}"${nu ? ` style="--d:${Math.min(nu - 1, 9) * 60}ms"` : ""}>
             <button class="jb-job-top" data-job="${esc(j.id)}" aria-expanded="${on}" aria-controls="jobd-${esc(j.id)}">${logo(j)}<div class="jb-job-main"><small>${esc(j.company)}</small><h3>${esc(j.title)}</h3>
-            <div class="jb-tags">${whereTag(j)}${j.type ? `<span class="jb-badge">${esc(j.type)}</span>` : ""}${closes(j.expires)}</div></div>
+            <div class="jb-tags">${j.own ? '<span class="jb-badge own">Posted on Sulyap</span>' : ""}${whereTag(j)}${j.type ? `<span class="jb-badge">${esc(j.type)}</span>` : ""}${closes(j.expires)}</div></div>
             <div class="jb-job-meta"><span>${esc(j.field)}</span><span>${ago(j.posted)}</span></div><span class="jb-chev" aria-hidden="true"></span></button>
             <div class="jb-detail-wrap"${on ? "" : " inert"}><div>${details(j)}</div></div></article>`; }).join("")
         : `<div class="jb-empty"><b>No jobs match those filters${hasMore ? " yet" : ""}.</b><p>${hasMore ? "Load more jobs, or try" : "Try"} fewer filters or a different search.</p><button class="btn ghost" data-jb="reset">Clear filters</button></div>`)
@@ -174,11 +203,16 @@
   let openId = null;
   const details = (j) => `<div class="jb-detail" id="jobd-${esc(j.id)}">
       <dl class="jb-facts">${j.level ? `<div><dt>Level</dt><dd>${esc(j.level)}</dd></div>` : ""}
-        <div><dt>Where</dt><dd>Remote · ${esc(j.geo)}</dd></div>
+        <div><dt>Where</dt><dd>${j.own ? "" : "Remote · "}${esc(j.geo)}</dd></div>
+        ${j.pay ? `<div><dt>Pay</dt><dd>${esc(j.pay)}</dd></div>` : ""}
         ${j.expires ? `<div><dt>Apply by</dt><dd>${new Date(j.expires).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" })}</dd></div>` : ""}</dl>
-      <p class="jb-excerpt">${esc(j.excerpt) || "The job site has the full description."}</p>
-      <div class="jb-detail-acts"><a class="btn jb-apply" href="${esc(j.url)}" target="_blank" rel="noopener">Apply on ${SOURCE.name} ${ICON.out}</a>
-      <p class="jb-fine">Opens ${SOURCE.name}, where ${esc(j.company)} posted this job. Never pay a fee to apply.</p></div></div>`;
+      <p class="jb-excerpt">${esc(j.excerpt) || (j.own ? "The employer's page has the full description." : "The job site has the full description.")}</p>
+      <div class="jb-detail-acts">${j.own
+        ? `<a class="btn jb-apply" href="${esc(j.url)}" target="_blank" rel="noopener nofollow">Apply ${ICON.out}</a>
+      <p class="jb-fine">Opens ${esc(host(j.url))}. ${esc(j.company)} posted this on Sulyap and an editor checked it. Never pay a fee to apply.</p>`
+        : `<a class="btn jb-apply" href="${esc(j.url)}" target="_blank" rel="noopener">Apply on ${SOURCE.name} ${ICON.out}</a>
+      <p class="jb-fine">Opens ${SOURCE.name}, where ${esc(j.company)} posted this job. Never pay a fee to apply.</p>`}</div></div>`;
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return "the employer's page"; } };
   const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function setOpen(id, on) {
     const el = id && document.getElementById("job-" + id); if (!el) return null;
@@ -203,10 +237,11 @@
   }
   async function openWhenReady(id) { await load(); openId = null; paint(); openJob(id); }
 
-  // "Post a job": three short steps, then a review screen. Preview only: nothing is sent.
-  const post = { step: 0, d: {} };
+  // "Post a job": three short steps, then a review screen. "Send for review" saves it to the editor desk (submit_job).
+  const post = { step: 0, d: {}, sending: false };
   const STEPS = [
-    ["The role", [["title", "Job title", "e.g. Customer support associate"], ["company", "Company or organisation", "e.g. Kapuluan Foods Inc."]]],
+    ["The role", [["title", "Job title", "e.g. Customer support associate"], ["company", "Company or organisation", "e.g. Kapuluan Foods Inc."],
+      ["field", "Field", "", FIELDS], ["about", "What the job is (optional)", "Two or three lines: the work, who you're looking for", "area"]]],
     ["Where and how", [["place", "Where is the job?", "City or province, or 'Remote'"], ["type", "Type", "", ["Full time", "Part time", "Contract", "Internship"]], ["pay", "Pay (optional)", "e.g. ₱22,000 to ₱28,000 a month"]]],
     ["How to apply", [["link", "Link to the job post or application page", "https://"], ["email", "Your email, so an editor can confirm", "you@company.ph"], ["deadline", "Apply by (optional)", "", "date"]]],
   ];
@@ -216,12 +251,13 @@
     if (!name) {
       const rows = STEPS.flatMap((s) => s[1]).map(([k, l]) => `<div><dt>${esc(l.replace(" (optional)", ""))}</dt><dd>${esc(post.d[k] || "—")}</dd></div>`).join("");
       return sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<p class="jb-muted">Check the details. An editor reviews every post before it appears on Sulyap.</p>
-        <dl class="jb-facts">${rows}</dl><div class="jb-form-acts"><button class="btn ghost" data-jb="back">Back</button><button class="btn" data-jb="submit">Send for review</button></div>`);
+        <dl class="jb-facts">${rows}</dl><p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts"><button class="btn ghost" data-jb="back">Back</button><button class="btn" data-jb="submit">Send for review</button></div>`);
     }
     const field = ([k, l, ph, opt]) => Array.isArray(opt)
-      ? `<label><span>${l}</span><select name="${k}">${opt.map((o) => `<option${post.d[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>`
-      : `<label><span>${l}</span><input name="${k}" type="${opt === "date" ? "date" : k === "email" ? "email" : k === "link" ? "url" : "text"}" placeholder="${esc(ph)}" value="${esc(post.d[k] || "")}"${/optional/.test(l) ? "" : " required"}></label>`;
-    sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<form class="jb-form" id="jbform">${fs.map(field).join("")}
+      ? `<label><span>${l}</span><select name="${k}"${k === "field" ? " required" : ""}>${k === "field" ? `<option value="">Choose a field</option>` : ""}${opt.map((o) => `<option${post.d[k] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`
+      : opt === "area" ? `<label><span>${l}</span><textarea name="${k}" rows="3" maxlength="600" placeholder="${esc(ph)}">${esc(post.d[k] || "")}</textarea></label>`
+      : `<label><span>${l}</span><input name="${k}" type="${opt === "date" ? "date" : k === "email" ? "email" : k === "link" ? "url" : "text"}" placeholder="${esc(ph)}" value="${esc(post.d[k] || "")}"${k === "link" ? ' pattern="https?://.+" title="Start with https://"' : ""}${opt === "date" ? ` min="${today()}"` : ` maxlength="${k === "link" ? 500 : k === "email" ? 200 : 120}"`}${/optional/.test(l) ? "" : " required"}></label>`;
+    sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<form class="jb-form" id="jbform">${fs.map(field).join("")}<input class="jb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts">${post.step ? '<button type="button" class="btn ghost" data-jb="back">Back</button>' : ""}<button class="btn">Next</button></div></form>`);
   }
   function alertSheet() {
@@ -232,7 +268,25 @@
       <div class="jb-form-acts"><button class="btn" data-jb="signin">Sign in or join</button></div>`);
     try { localStorage.setItem("sulyap-job-alert", JSON.stringify({ ...filt, at: Date.now() })); } catch {}
     sheet(`<div class="jb-done">${ICON.check}<h2 id="jbsheet-h">Alert on</h2><p>We'll include <b>${esc(desc)}</b> in your briefing.</p>
-      <p class="jb-muted">Preview: the alert is saved on this device only. Emails start when job alerts launch.</p><button class="btn" data-jb="close">Done</button></div>`);
+      <p class="jb-muted">Preview: the alert is saved on this device only.<br>Emails start when job alerts launch.</p><button class="btn" data-jb="close">Done</button></div>`);
+  }
+
+  const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); // Manila date
+  async function submitPost(btn) {
+    if (post.sending) return;
+    const err = $("#jberr"), d = post.d;
+    const fail = (m) => { post.sending = false; btn.disabled = false; btn.textContent = "Send for review"; err.textContent = m; err.hidden = false; };
+    post.sending = true; btn.disabled = true; btn.textContent = "Sending…"; err.hidden = true;
+    const done = () => { post.sending = false; sheet(`<div class="jb-done">${ICON.check}<h2 id="jbsheet-h">Sent for review</h2><p>Thanks. An editor will check <b>${esc(d.title)}</b> before it appears on the Jobs page.</p>
+      <p class="jb-muted">If anything needs fixing, we'll write to ${esc(d.email)}.</p><button class="btn" data-jb="close">Done</button></div>`); };
+    if (d.website) return done(); // a bot filled the hidden field: say thanks, send nothing
+    try {
+      const r = await fetch(`${API}/rpc/submit_job`, { method: "POST", headers: { apikey: KEY, "content-type": "application/json" },
+        body: JSON.stringify({ p: { title: d.title, company: d.company, field: d.field, about: d.about, place: d.place, type: d.type, pay: d.pay, link: d.link, email: d.email, deadline: d.deadline } }) });
+      if (r.ok) return done();
+      const e = await r.json().catch(() => ({}));
+      fail(e.code === "P0001" && e.message ? e.message : "Couldn't send the post. Check the details and try again.");
+    } catch { fail("Couldn't reach Sulyap. Check your connection and try again."); }
   }
 
   // ---------- events ----------
@@ -248,8 +302,7 @@
     else if (k === "reset") { Object.assign(filt, { q: "", where: "all", type: "all", field: "all" }); $("#jbq").value = ""; paint(); }
     else if (k === "post") { post.step = 0; post.d = {}; postSheet(); }
     else if (k === "back") { post.step = Math.max(0, post.step - 1); postSheet(); }
-    else if (k === "submit") sheet(`<div class="jb-done">${ICON.check}<h2 id="jbsheet-h">Sent for review</h2><p>Thanks. An editor will check <b>${esc(post.d.title)}</b> and email ${esc(post.d.email)} once it's live.</p>
-      <p class="jb-muted">Preview: nothing was sent. Posting goes live once the review queue for jobs is ready.</p><button class="btn" data-jb="close">Done</button></div>`);
+    else if (k === "submit") submitPost(a);
     else if (k === "more") more();
     else if (k === "alert") alertSheet();
     else if (k === "signin") { try { localStorage.setItem("sulyap-job-alert-want", "1"); } catch {} closeSheet(); window.SULYAP_MEMBER?.open("signin"); }
