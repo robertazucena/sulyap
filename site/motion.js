@@ -8,7 +8,7 @@
   // Components that appear one by one. Nested matches are skipped so nothing animates twice.
   const SEL = [
     ".crumbs", ".ptitle", ".head", ".sec-h", ".gl-head", ".inst-head", ".edition",
-    ".slide-body", ".stage-count", ".chap", ".chapters > h2", ".also", ".gl",
+    ".stage", ".slide-body", ".stage-count", ".chap", ".chapters > h2", ".also", ".gl",
     ".brief", ".lede > *", ".lede-facts", ".lede-cov", ".lede-more > h2", ".lede-more > a",
     ".box", ".tile", ".card", ".sc", ".rg", ".inst-col", ".pq", ".how > *", ".storm2",
     ".panel", ".tabs", ".outlets", ".src", ".credits > *", ".grid3 > *", ".split > *",

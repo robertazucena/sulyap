@@ -847,3 +847,11 @@ header.top.nav-compact{transform:translateY(calc(-1 * var(--hide-y,0px)))}
   footer .fine{margin-top:4px;padding-top:18px;flex-direction:column;align-items:flex-start;gap:8px;color:#8d9198}
   footer .fine a{color:#e3e5e8}
 }
+/* end of each story: a quiet ask to support Sulyap (links to /support: GCash and Maya QR codes) */
+.sup-box{display:flex;align-items:center;gap:14px;margin:28px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-ctl,6px);background:color-mix(in srgb,var(--mango) 9%,var(--raised))}
+.sup-box .sup-ic{flex:none;color:var(--mango)}
+.sup-box>div{flex:1;min-width:0;display:grid;gap:2px;font-size:14.5px;line-height:1.45}
+.sup-box b{font:700 15.5px/1.25 var(--display)}
+.sup-box span{color:var(--muted)}
+.sup-box .btn{flex:none;white-space:nowrap}
+@media (max-width:600px){.sup-box{flex-wrap:wrap}.sup-box .btn{flex:1 1 100%;justify-content:center}}

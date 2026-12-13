@@ -88,3 +88,14 @@ main.doc>:nth-child(2){animation-delay:60ms}main.doc>:nth-child(3){animation-del
 main.doc>:nth-child(5){animation-delay:240ms}main.doc>:nth-child(6){animation-delay:300ms}main.doc>:nth-child(7){animation-delay:360ms}
 main.doc>:nth-child(n+8){animation-delay:420ms}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),main.doc>*{animation:none}}
+/* Support page: BPI and GCash QR cards side by side, each in its brand colour (--b, sampled from the apps' own QR screens) */
+.sup-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:32px 0 0}
+.sup-card{margin:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--b) 35%,var(--line));border-radius:var(--r-ctl,6px);background:var(--raised);display:grid;gap:14px;justify-items:center;padding:0 0 16px}
+.sup-card figcaption{justify-self:stretch;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--b);color:#fff}
+.sup-card figcaption b{font:800 20px/1 var(--display)}
+.sup-card figcaption span{font-size:12px;opacity:.85}
+.sup-card img{display:block;width:calc(100% - 32px);max-width:250px;height:auto;border-radius:var(--r-ctl,6px);background:#fff;box-shadow:0 0 0 1px var(--line)}
+.sup-btn{justify-self:stretch;margin:0 16px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:0;border-radius:var(--r-ctl,6px);background:color-mix(in srgb,var(--b) 12%,var(--raised));color:var(--ink);font:600 14.5px/1.2 var(--display);text-decoration:none;cursor:pointer;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b) 30%,transparent)}
+.sup-btn:hover{background:var(--b);color:#fff}
+.sup-tip{margin:16px 0 0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+@media (max-width:640px){.sup-grid{gap:10px}.sup-card{gap:10px;padding-bottom:10px}.sup-card figcaption{padding:10px 12px}.sup-card figcaption b{font-size:17px}.sup-card figcaption span{display:none}.sup-card img{width:calc(100% - 20px)}.sup-btn{margin:0 10px}}
