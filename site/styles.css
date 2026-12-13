@@ -796,6 +796,7 @@ header.top.nav-compact{transform:translateY(calc(-1 * var(--hide-y,0px)))}
 .totop.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
 .totop:hover{transform:translateY(-2px)}
 .totop:focus-visible{outline:2px solid var(--mango);outline-offset:3px}
-body:has(.vt-page) .totop{bottom:96px}
+/* poll page, laptops narrower than 1400px: the "Vote saved" bar stops short so the button keeps its bottom corner */
+@media (min-width:761px) and (max-width:1399px){.vt-page .vt-actions{margin-right:62px}}
 @media (max-width:760px){.totop{right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:42px;height:42px}body:has(.vt-page) .totop{bottom:calc(160px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.totop,.totop.on{transition:none}}
