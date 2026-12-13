@@ -36,11 +36,12 @@
 
   async function load(reset) {
     const uid = (await sb.auth.getSession()).data.session?.user?.id;
-    const [pos, cand, res, mine] = await Promise.all([
+    const [pos, cand, res, mine, ok] = await Promise.all([
       sb.from("poll_positions").select("id,name,seats,sort,open,ref_label,ref_url").order("sort"),
       sb.from("poll_candidates").select("id,position_id,name,party,role,ref_pct,person_key,declared,status,sort").in("status", ["approved", "withdrawn"]).order("sort").order("name"),
       sb.rpc("poll_results"),
       uid ? sb.from("poll_votes").select("position_id,candidate_id").eq("user_id", uid) : Promise.resolve({ data: [] }),
+      uid ? sb.from("poll_consents").select("agreed_at").eq("user_id", uid).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (pos.error || cand.error) { P = { ...P, ok: false }; return; }
     const votes = {}, ballots = {}, my = {};
@@ -51,7 +52,7 @@
       cand.data.forEach((c) => { votes[c.id] = Math.round((DEMO_N * (+c.ref_pct || 0)) / 100) + (votes[c.id] || 0); });
     }
     (mine.data || []).forEach((v) => (my[v.position_id] ||= []).push(v.candidate_id));
-    P = { ok: true, positions: pos.data, cands: cand.data, votes, ballots, real, mine: my };
+    P = { ok: true, positions: pos.data, cands: cand.data, votes, ballots, real, mine: my, consent: !!ok.data };
     for (const p of P.positions) if (!picks[p.id] || reset === p.id) picks[p.id] = new Set(my[p.id] || []);
   }
   const refresh = (reset) => (loading = load(reset).catch(() => { P.ok = false; }).then(paint));
@@ -114,7 +115,10 @@
       const label = !M.member ? "Sign in to vote" : was.size ? "Vote saved" : single ? "Vote" : "Save senators";
       btn = `<button class="act solid vt-go" type="submit" disabled>${label}</button>`;
     }
-    return `<p class="vt-msg" aria-live="polite">${msg}</p>${btn}`;
+    // the Data Privacy Act treats a member's picks as sensitive (they show political views): the first vote needs a specific "I agree"
+    const ask = M.member && p.open && changed && sel.size && !P.consent;
+    const agree = ask ? `<label class="vt-consent"><input type="checkbox" data-consent> <span>I agree that Sulyap stores my picks with my account. They show my political views; only totals are published, never who I voted for. I can remove my votes anytime. <a href="/privacy#poll" target="_blank" rel="noopener">Privacy Policy</a></span></label>` : "";
+    return `${agree}<p class="vt-msg" aria-live="polite">${msg}</p>${btn}`;
   }
 
   // ---------- a race (form) ----------
@@ -144,6 +148,24 @@
   addEventListener("hashchange", () => { const home = (h) => !h || h === "#" || h === "#/"; if (!home(lastHash) || !home(SULYAP_HERE())) closedNow = false; lastHash = SULYAP_HERE(); });
   const heroState = () => { if (closedNow) return "closed"; try { return localStorage.getItem(HERO_KEY) || "open"; } catch { return "open"; } };
   const setHero = (s) => { closedNow = s === "closed"; if (!closedNow) try { localStorage.setItem(HERO_KEY, s); } catch {} paintHero(); };
+  // phones: a small card that leads to the poll page, so the front page opens on the news (2026-12-13)
+  const PHONE = matchMedia("(max-width:760px)");
+  PHONE.addEventListener?.("change", () => paintHero());
+  function teaser() {
+    const p = pos("president") || pos(heroRace);
+    const top = cands(p.id).filter((c) => c.status === "approved").sort((a, b) => readerPct(b) - readerPct(a));
+    const faces = top.map((c) => window.SULYAP_POLL_PHOTOS?.[c.person_key]).filter(Boolean).slice(0, 5);
+    const lead = top[0], voted = (P.mine[p.id] || []).length;
+    return `<a class="vt-tban" href="#/poll">
+        <span class="vt-tfaces" aria-hidden="true">${faces.map((f) => `<img src="${esc(f.src)}" alt="" decoding="async">`).join("")}</span>
+        <span class="vt-ttx">
+          <span class="vt-tlive">Voting open${count(p.id) ? ` · ${esc(count(p.id).replace(" Sulyap members voted", " voted"))}` : ""}</span>
+          <b>Who’s your pick for ${esc(p.name)} in 2028?</b>
+          ${lead ? `<span class="vt-tlead">${esc(lead.name)} leads with ${fmt(readerPct(lead))}</span>` : ""}
+          <span class="vt-tgo">${voted ? "See the results" : "Vote now"}${ICON.arrow}</span>
+        </span></a>
+      <button type="button" class="vt-ic vt-tx" data-ph="closed" aria-label="Close the poll">${ICON.x}</button>`;
+  }
   function paintHero() {
     const stage = $("#view .stage-wrap");
     let el = $("#pollhero");
@@ -156,6 +178,7 @@
       ${min ? `<button type="button" class="vt-ic" data-ph="open" aria-label="Open the poll" aria-expanded="false">${ICON.up}</button>`
             : `<button type="button" class="vt-ic" data-ph="min" aria-label="Minimise the poll" aria-expanded="true">${ICON.min}</button>`}
       <button type="button" class="vt-ic" data-ph="closed" aria-label="Close the poll">${ICON.x}</button></div>`;
+    if (PHONE.matches) { el.dataset.state = "teaser"; el.innerHTML = teaser(); return; }
     if (state === "min") {
       el.innerHTML = `<div class="vt-htop"><button type="button" class="vt-mini" data-ph="open"><i class="vt-mini-ic">${ICON.ballot}</i><span class="vt-mini-tx"><b>2028 reader poll</b><span>Tap to vote.</span></span></button>${acts(true)}</div>`;
       return;
@@ -165,7 +188,7 @@
         ${count(p.id) ? `<p class="vt-meta">${count(p.id)}</p>` : ""}${basis(p) ? `<p class="vt-basis">&nbsp</p>` : ""}</div>${acts(false)}</div>
       ${races.length > 1 ? `<div class="vt-tabs" role="tablist" aria-label="Race">${races.map((r) => `<button type="button" role="tab" data-race-tab="${r.id}" aria-selected="${r.id === heroRace}">${esc(r.name)}</button>`).join("")}</div>` : ""}
       <div class="vt-hbody" data-race="${p.id}">${race(p, { hero: true })}</div>
-      <p class="vt-fine">Unofficial and not a scientific survey: only signed-in Sulyap members vote. <a href="#/poll">How this works</a></p>`;
+      <p class="vt-fine">Unofficial and not a scientific survey: only signed-in Sulyap members vote. <a href="/poll-explained">How this works</a></p>`;
   }
 
   // ---------- full ballot at #/poll ----------
@@ -177,23 +200,76 @@
     const ref = P.positions.find((p) => p.ref_label);
     const status = (p) => saved(p.id).size ? `<span class="vt-done">${ICON.check}<span class="sr">voted</span></span>` : "";
     const credits = P.cands.map((c) => c.person_key && window.SULYAP_POLL_PHOTOS?.[c.person_key]).filter((v, i, a) => v && a.indexOf(v) === i);
-    el.innerHTML = `<header class="vt-head"><h1>2028 reader poll</h1>
-        <p>Who would you vote for in May 2028? Choose one President, one Vice President and up to 12 Senators. Save each race on its own, and change your vote anytime until the poll closes.</p>
-        <div class="vt-cta">${M.member ? "" : `<p class="vt-join"><button type="button" class="act solid" data-join>Sign in or join to vote</button><span>Free. Only members can vote, one ballot each.</span></p>`}
-        <dl class="vt-key"><div><dt><i class="vt-sw rd"></i>The bars</dt><dd>Share of Sulyap members who chose each name. Unofficial and not a scientific survey.</dd></div>
-</dl></div>
-
-</header>
+    const open = P.positions.some((p) => p.open);
+    const done = P.positions.filter((p) => saved(p.id).size).length;
+    const mine = M.member && (P.consent || Object.keys(P.mine).length);
+    const action = !M.member
+      ? `<p class="vt-join"><button type="button" class="act solid" data-join>Sign in or join to vote</button><span>Free. Only members can vote, one ballot each.</span></p>`
+      : !open ? ""
+      : `<div class="vt-ballot"><p class="vt-progress"><b>Your ballot</b> <span>${done === P.positions.length ? "All races saved. You can change your picks until the poll closes." : done ? `${done} of ${P.positions.length} races saved. Pick a race to finish your ballot.` : "You haven’t voted yet. Pick a race to start."}</span></p>
+          <ul class="vt-bl">${P.positions.map((p) => { const ids = saved(p.id), cs = [...ids].map((id) => P.cands.find((c) => c.id === id)).filter(Boolean), nm = cs.map((c) => c.name);
+            const faces = cs.length ? `<span class="vt-bl-f${cs.length > 1 ? " many" : ""}" aria-hidden="true">${cs.slice(0, 4).map((c) => `<span>${photo(c)}</span>`).join("")}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ""}</span>` : `<span class="vt-bl-f vt-bl-none" aria-hidden="true"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span>`;
+            const pick = !nm.length ? "Not voted yet" : p.seats === 1 ? esc(nm[0]) : `${nm.length} of ${p.seats} chosen`;
+            return `<li><a href="#race-${p.id}" data-jump="${p.id}" class="${nm.length ? "on" : ""}">${faces}<small>${esc(p.id === "senator" ? "Senators" : p.name)}</small><b>${pick}</b><span>${nm.length ? "Change" : "Vote"} &rarr;</span></a></li>`; }).join("")}</ul>
+          ${mine ? `<p class="vt-forget"><button type="button" class="vt-forget-btn" data-forget>Remove all my votes</button><span>Deletes your picks in every race and withdraws your consent. Your account stays.</span></p>` : ""}</div>`;
+    el.innerHTML = `<header class="vt-head">
+        <div class="vt-hmain">
+          <p class="vt-status">${open ? `<span class="vt-live">Voting open</span>` : `<span class="vt-live off">Voting closed</span>`}<span>Unofficial reader poll</span></p>
+          <h1>2028 reader poll</h1>
+          <p class="vt-lede">Who would you vote for in May 2028? Choose one President, one Vice President and up to 12 Senators.</p>
+          ${action}
+        </div>
+        <aside class="vt-about" aria-labelledby="vt-about-h">
+          <div class="vt-ab-h"><i class="vt-ab-ic">${ICON.ballot}</i><div><h2 id="vt-about-h">About this poll</h2><p>What to know before you vote</p></div></div>
+          <ul>
+            <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></i><span><b>Members only</b>One ballot each, free to join.</span></li>
+            <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></i><span><b>Change anytime</b>Until the poll closes.</span></li>
+            <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg></i><span><b>Reading the bars <i class="vt-sw rd" aria-hidden="true"></i></b>Share of members who chose each name.</span></li>
+            <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><span><b>Private</b>Only totals are shown, never who voted for whom.</span></li>
+            <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></i><span><b>Unofficial</b>Not a scientific survey. Not affiliated with COMELEC.</span></li>
+          </ul>
+          <a class="vt-ab-more" href="/poll-explained"><span>How the poll works</span>${ICON.arrow}</a>
+        </aside>
+      </header>
       <nav class="vt-jump" aria-label="Races">${P.positions.map((p) => `<a href="#race-${p.id}" data-jump="${p.id}">${esc(p.id === "senator" ? "Senators" : p.name)}${status(p)}</a>`).join("")}</nav>
       ${P.positions.map((p) => `<section class="vt-race" id="race-${p.id}" data-race="${p.id}"><div class="vt-rh"><h2>${esc(p.id === "senator" ? "Senators" : p.name)}</h2>
           <p>${p.seats === 1 ? "Choose 1" : `Choose up to ${p.seats}`}${count(p.id) ? ` · ${count(p.id)}` : ""}</p>${!SAMPLE && bench(p.id) ? `<p class="vt-basis">${basis(p)}</p>` : ""}</div>${race(p)}</section>`).join("")}
       ${credits.length ? `<details class="vt-credits"><summary>Photo credits</summary><ul>${credits.map((c) => `<li>${esc(c.name)}: ${esc(c.by)}, <a href="${esc(c.page)}" target="_blank" rel="noopener">Wikimedia Commons</a>${c.license ? `, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}` : ""}, cropped</li>`).join("")}</ul></details>` : ""}`;
     $$(".vt-form", el).forEach(applyFilter);
+    // race tabs stick just under the site's top bar where it stays on screen (phones), not behind it
+    if (!window.__vtTop) {
+      window.__vtTop = true;
+      let q = 0;
+      const place = () => { q = 0; const bar = $("header.top"), pg = $("#pollpg"); if (!pg) return;
+        const b = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0; pg.style.setProperty("--vt-top", b + "px"); };
+      addEventListener("scroll", () => { q ||= requestAnimationFrame(place); }, { passive: true });
+      addEventListener("resize", () => { q ||= requestAnimationFrame(place); });
+      $("header.top")?.addEventListener("transitionend", () => { q ||= requestAnimationFrame(place); });
+    }
+    requestAnimationFrame(() => { const bar = $("header.top"); el.style.setProperty("--vt-top", (bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0) + "px"); });
+    // race tabs: mark the race in view as the current tab
+    const tabs = $$(".vt-jump a", el), setTab = (id) => tabs.forEach((t) => t.setAttribute("aria-current", t.dataset.jump === id ? "true" : "false"));
+    setTab(P.positions[0]?.id);
+    window.__vtSpy?.disconnect();
+    if ("IntersectionObserver" in window) {
+      window.__vtSpy = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v) setTab(v.target.dataset.race); }, { rootMargin: "-30% 0px -60% 0px" });
+      $$(".vt-race", el).forEach((r) => window.__vtSpy.observe(r));
+    }
   }
 
   function paint() { paintHero(); paintPage(); }
   const repaintBar = (form) => { const p = pos(form.dataset.pos); $(".vt-actions", form).innerHTML = bar(p); const n = $("[data-nsel]", form); if (n) n.textContent = picks[p.id].size; };
 
+  // withdraw consent: a second tap confirms (no browser dialog), then every pick and the consent record go
+  async function forget(btn) {
+    if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to remove all your votes"; setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ""; btn.textContent = "Remove all my votes"; } }, 5000); return; }
+    btn.disabled = true; btn.textContent = "Removing…";
+    const { error } = await sb.rpc("poll_forget");
+    if (error) { btn.disabled = false; btn.dataset.sure = ""; btn.textContent = "Couldn't remove them. Try again"; return; }
+    for (const k of Object.keys(picks)) picks[k] = new Set();
+    await refresh();
+    window.toast?.("Your votes were removed");
+  }
   // ---------- events ----------
   document.addEventListener("click", (e) => {
     const ph = e.target.closest("[data-ph]");
@@ -202,6 +278,8 @@
     if (tab) { heroRace = tab.dataset.raceTab; paintHero(); $(`#pollhero [data-race-tab=${heroRace}]`)?.focus(); return; }
     const f = e.target.closest("[data-f]");
     if (f) { filt.mine = f.dataset.f === "mine"; const form = f.closest(".vt-form"); $$("[data-f]", form).forEach((b) => b.setAttribute("aria-pressed", String(b === f))); applyFilter(form); return; }
+    const fg = e.target.closest("[data-forget]");
+    if (fg) { forget(fg); return; }
     const j = e.target.closest("[data-jump]");
     if (j) { e.preventDefault(); $(`#race-${j.dataset.jump}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
   });
@@ -236,12 +314,14 @@
     const form = e.target.closest(".vt-form"); if (!form) return;
     e.preventDefault(); e.stopPropagation();
     if (!M.member) { M.open("signin"); return; }
-    const id = form.dataset.pos, err = $(".err", form), btn = $(".vt-go", form);
+    const id = form.dataset.pos, err = $(".err", form), btn = $(".vt-go", form), box = $("[data-consent]", form);
     if (btn?.disabled) return;
+    if (box && !box.checked) { err.textContent = "Tick the box to agree before you vote."; err.hidden = false; box.focus(); return; }
     if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Saving…"; }
-    const { error } = await sb.rpc("poll_cast", { p_position: id, p_candidates: [...picks[id]] });
+    const { error } = await sb.rpc("poll_cast", { p_position: id, p_candidates: [...picks[id]], p_consent: !!box?.checked });
     if (error) {
-      err.textContent = /verify/i.test(error.message) ? "Verify your email first: check your inbox for the link we sent." : error.message.replace(/^.*?:\s*/, "");
+      err.textContent = /verify/i.test(error.message) ? "Verify your email first: check your inbox for the link we sent."
+        : /CONSENT/.test(error.message) ? "Tick the box to agree before you vote." : error.message.replace(/^.*?:\s*/, "");
       err.hidden = false; repaintBar(form); return;
     }
     await refresh(id);

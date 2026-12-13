@@ -111,3 +111,79 @@
   document.fonts?.ready.then(() => window.navInk?.fitted && window.navInk());
   addEventListener("load", () => window.navInk?.fitted && window.navInk());
 })();
+
+// Phones: the sections sit in a "Sections" dropdown beside the search bar, in one row. Scrolling down tucks the logo
+// row away and keeps only that row stuck at the top (styles.css uses --hide-y). On every screen, scrolling back up far from
+// the top shows only the categories + search row (nav-compact); near the top the full header comes back (script.js onScroll).
+(() => {
+  const header = document.querySelector("header.top"), btn = document.getElementById("secBtn"), pop = document.getElementById("secPop");
+  const nav = document.getElementById("nav"), name = document.getElementById("secName");
+  if (!header || !btn || !pop || !nav) return;
+  const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  // the links and the current section come from the main nav (script.js builds it on every page change)
+  const sync = () => {
+    const links = [...nav.querySelectorAll(":scope > a")];
+    pop.innerHTML = links.map((a) => `<a href="${a.getAttribute("href")}"${a.getAttribute("aria-current") === "page" ? ' aria-current="page"' : ""}>${a.textContent}</a>`).join("");
+    const cur = links.find((a) => a.getAttribute("aria-current") === "page");
+    name.textContent = cur ? cur.textContent : "Sections";
+  };
+  // how far the header moves up when tucked: down to the top of the sections row
+  // (phones: the Sections button row; wider screens: the categories row under the logo)
+  const measure = () => { const row = btn.offsetParent ? btn : nav, gap = btn.offsetParent ? 8 : 12;
+    header.style.setProperty("--hide-y", Math.max(0, row.getBoundingClientRect().top - header.getBoundingClientRect().top - gap) + "px"); };
+  new MutationObserver(sync).observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-current"] });
+  btn.addEventListener("click", (e) => { e.stopPropagation(); const open = pop.hidden; sync(); pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
+  pop.addEventListener("click", (e) => { if (e.target.closest("a")) close(); });
+  document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target)) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pop.hidden) { close(); btn.focus(); } });
+  addEventListener("scroll", () => { if (!pop.hidden && header.classList.contains("nav-hide")) close(); }, { passive: true });
+  addEventListener("resize", measure); addEventListener("load", measure);
+  sync(); measure();
+})();
+
+// ---------- Christmas season (Dec 1 to Jan 6, Manila time) ----------
+// A parol takes the logo star's place, a string of lights hangs under the header, and a greeting counts down to Christmas.
+// ?xmas=1 previews it any day; readers can switch it off (the × on the greeting), remembered on this device.
+(() => {
+  const q = new URLSearchParams(location.search).get("xmas");
+  let off = false; try { if (q === "0") localStorage.setItem("sulyap-xmas-off", "1"); if (q === "1") localStorage.removeItem("sulyap-xmas-off"); off = !!localStorage.getItem("sulyap-xmas-off"); } catch {}
+  const m = new Date(Date.now() + 8 * 3600000), mo = m.getUTCMonth(), d = m.getUTCDate();
+  const season = (mo === 11) || (mo === 0 && d <= 6);
+  if (off || !(season || q === "1")) return;
+  const root = document.documentElement; root.dataset.season = "xmas";
+  const bar = document.querySelector("header.top .bar"), logo = document.querySelector("header.top .logo");
+  if (!bar || !logo) return;
+  // the parol: a five-point star in a ring, with two tails that sway
+  logo.insertAdjacentHTML("beforeend", `<svg class="xm-parol" viewBox="0 0 40 56" aria-hidden="true">
+    <path class="xm-tail" d="M15 33 C13 41 16 47 12 55 M25 33 C27 41 24 47 28 55" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="20" cy="18" r="16" fill="none" stroke-width="2"/>
+    <path class="xm-star" d="M20 4 L23.8 13.6 L34 14.2 L26.1 20.8 L28.7 30.8 L20 25.2 L11.3 30.8 L13.9 20.8 L6 14.2 L16.2 13.6 Z"/>
+    <circle class="xm-core" cx="20" cy="18.5" r="3.2"/></svg>`);
+  // the lights: bulbs on a gently drooping wire, twinkling out of step
+  const N = 36;
+  bar.insertAdjacentHTML("beforeend", `<div class="xm-lights" aria-hidden="true">${Array.from({ length: N }, (_, i) =>
+    `<i style="--x:${((i + .5) / N * 100).toFixed(2)}%;--y:${(Math.sin((i % 6 + .5) / 6 * Math.PI) * 5).toFixed(1)}px;--d:${((i * 7) % 11) * .23}s"></i>`).join("")}</div>`);
+  // the greeting, on the right of the logo row, just before the theme / saved / account buttons (wide screens)
+  const xmas = Date.UTC(mo === 0 ? m.getUTCFullYear() - 1 : m.getUTCFullYear(), 11, 25), today = Date.UTC(m.getUTCFullYear(), mo, d);
+  const days = Math.round((xmas - today) / 86400000);
+  // Dec 16 to 23: the Simbang Gabi nights (Dec 24 is the ninth, and Noche Buena)
+  const line = mo === 11 && d >= 16 && d <= 23 ? `Simbang Gabi · night ${d - 15} of 9`
+    : days > 1 ? `${days} days to Christmas` : days === 1 ? "Noche Buena tonight" : days === 0 ? "Merry Christmas!" : "Manigong Bagong Taon!";
+  document.querySelector("header.top .tools")?.insertAdjacentHTML("afterbegin",
+    `<span class="xm-greet"><b>Maligayang Pasko</b><span>${line}</span><button type="button" aria-label="Turn off the Christmas look">×</button></span>`);
+  // the footer: parols hanging from the top edge
+  const foot = document.querySelector("footer"), parol = (c) => `<svg viewBox="0 0 40 56" class="${c}"><path class="xm-tail" d="M15 33 C13 41 16 47 12 55 M25 33 C27 41 24 47 28 55" fill="none" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="18" r="16" fill="none" stroke-width="2"/><path class="xm-star" d="M20 4 L23.8 13.6 L34 14.2 L26.1 20.8 L28.7 30.8 L20 25.2 L11.3 30.8 L13.9 20.8 L6 14.2 L16.2 13.6 Z"/><circle class="xm-core" cx="20" cy="18.5" r="3.2"/></svg>`;
+  if (foot) foot.insertAdjacentHTML("afterbegin", `<div class="xm-foot" aria-hidden="true">${[58, 66, 75, 83, 91, 97].map((x, i) =>
+    `<span style="--x:${x}%;--h:${[22, 46, 30, 34, 50, 24][i]}px;--s:${[.9, 1.25, .8, 1, 1.3, .85][i]};--d:${-i * .7}s">${parol("xm-hang")}</span>`).join("")}</div>`);
+  const turnOff = () => {
+    try { localStorage.setItem("sulyap-xmas-off", "1"); } catch {}
+    delete root.dataset.season; document.querySelectorAll(".xm-parol,.xm-lights,.xm-greet,.xm-foot,.xm-fgreet").forEach((e) => e.remove());
+  };
+  document.querySelector(".xm-greet button")?.addEventListener("click", turnOff);
+})();
+
+// Back to top: a round button that appears once the reader is well down the page (script.js onScroll toggles .on)
+(() => {
+  const b = document.getElementById("toTop"); if (!b) return;
+  b.addEventListener("click", () => { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); b.blur(); });
+})();

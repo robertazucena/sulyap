@@ -93,46 +93,15 @@
     return new Map(keep.filter(([, t]) => pages.has(t)).map(([n, t]) => [n, pages.get(t)]));
   }
 
-  // Sports stories try four kinds of photo, in this order, and keep the first that is free to use:
-  //   1 player   the person the story is about (Wikipedia says player, athlete, coach...)
-  //   2 game     a Commons photo of the two teams in the headline playing each other
-  //   3 moment   a Commons photo of the league or event the story names (NBA Cup, Champions League...)
-  //   4 team     the team's Wikipedia article, or a Commons photo of the team
-  // When none fits, photos.js has already given the story a photo of its own sport's court or field.
-  // A game or moment photo is from another day: its Commons title (with its date) goes in the credit.
+  // Sports stories: only the person the story is about (Wikipedia says player, athlete, coach, owner...).
+  // When there is none, photos.js has already given the story a photo of its own sport's court or field.
   const PLAYER = /\b(player|athlete|boxer|fighter|golfer|cyclist|swimmer|gymnast|sprinter|runner|footballer|coach|wrestler|pitcher|skater|archer|grandmaster|racing driver|jockey|olympian|tennis|pickleballer|weightlifter|pole vaulter|martial artist)\b/i;
   const TEAMISH = /\b(team|club|franchise|league|association|federation|tournament|competition|championship|season|stadium|arena|venue|company|organization|brand)\b/i;
-  const TEAM = /\b(team|club|franchise|squad)\b/i;
   // a person who is not an athlete: "Filipino businessman (born 1968)", "American sports executive"
   const PERSON = /\(born \d{4}\)|\(\d{4}[–-]\d{4}\)|\b(born|businessman|businesswoman|businessperson|entrepreneur|executive|politician|commissioner|official|owner|team owner|actor|actress|singer|broadcaster|commentator|journalist|referee|umpire|manager)\b/i;
-  const EVENT = /\b(cup|league|championships?|games|open|finals?|tour|season|series|classic|grand prix|olympics|tournament|conference)\b/i;
-  const NATION = /^(philippines|pilipinas|gilas|vietnam|thailand|indonesia|malaysia|singapore|japan|korea|south korea|china|chinese taipei|taiwan|hong kong|australia|new zealand|usa|united states|cambodia|myanmar|laos|india|iran|qatar|saudi arabia|jordan|lebanon|guam|mongolia)$/i;
-  const SPORT_WORD = { sp_basketball: "basketball", sp_football: "football", sp_tennis: "tennis", sp_volleyball: "volleyball",
-    sp_baseball: "baseball", sp_golf: "golf", sp_boxing: "boxing", sp_swimming: "swimming", sp_athletics: "athletics",
-    sp_pickleball: "pickleball", sp_billiards: "billiards", sp_chess: "chess", sp_cycling: "cycling", sp_motorsport: "racing",
-    sp_esports: "esports", sp_martial: "martial arts" };
-  const LEAGUES = /\b(NBA|PBA|WNBA|FIBA|UAAP|NCAA|PVL|MPVA|EASL|MPBL|UFC|PGA|LPGA|ATP|WTA|FIFA|UEFA|AFC|MLB|NFL|NHL|F1|SEA Games|Asian Games)\b/g;
-  // "Spurs beat Grizzlies 109-91 ..." -> ["Spurs", "Grizzlies"]; "TNT beats Barangay Ginebra 82-74" -> ["TNT", "Barangay Ginebra"]
-  const VERSUS = /^(?:[A-Z][\w.'-]*\s+){0,1}?((?:[A-Z0-9][\w.'&-]*\s?){1,4}?)\s+(?:beats?|tops?|downs?|edges?|routs?|sweeps?|stuns?|blanks?|outlasts?|crushes|clobbers?|thrashes|whips?|survives?|holds off|dispatches|eliminates?|ousts?|defeats?|over|vs\.?|versus|and)\s+((?:[A-Z0-9][\w.'&-]*\s?){1,4})/;
-  function teamsOf(title) {
-    const m = VERSUS.exec(strip(title).replace(/[‘’]/g, "'"));
-    if (!m) return null;
-    const clean = (x) => x.trim().replace(/'s?$/, "").split(/\s+/).filter((w) => !/^\d/.test(w)).join(" ");
-    const t = [clean(m[1]), clean(m[2])];
-    return t.every((x) => x && !LEAD.has(x.toLowerCase())) ? t : null;
-  }
-  const has = (title, words) => { const t = fold(title); return fold(words).split(/\s+/).every((w) => t.includes(w)); };
-  // Commons file search: the first freely named photo (not a logo or map) whose title carries every `must` word group
-  async function commonsFile(query, must) {
-    const d = await api("commons.wikimedia.org", { action: "query", list: "search", srsearch: `${query} filetype:bitmap`, srnamespace: "6", srlimit: "12" });
-    const hit = (d.query?.search || []).map((r) => r.title).find((t) => /\.jpe?g$/i.test(t) && !SKIP.test(t) && must.every((m) => has(t, m)));
-    return hit ? hit.replace(/^File:/, "") : null;
-  }
-  // a few stories at a time, so a visitor never sends Wikimedia a burst of requests
-  async function tryAll(jobs, width = 4) {
-    const q = [...jobs];
-    await Promise.all(Array.from({ length: width }, async () => { while (q.length) await q.shift()().catch(() => null); }));
-  }
+
+
+
 
   // stories the newsroom has already checked are settled (live.js applied its photo, or none fitted)
   const needs = (photos) => (s) => !s.photoChecked && !NEVER.has(s.topic) && (ALWAYS.has(s.topic) || !photos?.[s.id]?.onTopic);
@@ -156,31 +125,8 @@
       for (const w of left) { const n = w.names.find((x) => fitsFor(w)(found.get(x))); if (n) add(w.id, { ...found.get(n), tier: w.sports ? "player" : "subject" }); }
     }
 
-    // 2-4 for sports stories: game, moment, team (searched together, kept in that order)
-    const sport = want.filter((w) => w.sports);
-    await tryAll(sport.map((w) => async () => {
-      const word = SPORT_WORD[photos?.[w.id]?.sport] || "";
-      const text = [w.s.title, w.s.dek, (w.s.brief || [])[0]].join(" ");
-      const leagues = [...new Set(text.match(LEAGUES) || [])];
-      const teams = teamsOf(w.s.title);
-      const events = w.names.filter((n) => EVENT.test(n));
-      const [game, moment, team] = await Promise.all([
-        // both teams in the file's title; national teams also need the sport ("Philippines Vietnam" alone is anything)
-        teams ? commonsFile(`${teams.join(" ")} ${leagues[0] || word}`.trim(),
-          teams.some((t) => NATION.test(t)) && word ? [...teams, word] : teams).catch(() => null) : null,
-        events.length ? commonsFile(events[0], [events[0]]).catch(() => null) : null,
-        teams ? commonsFile(`${teams[0]} ${leagues[0] || word}`.trim(), NATION.test(teams[0]) && word ? [teams[0], word] : [teams[0]]).catch(() => null) : null,
-      ]);
-      if (game) add(w.id, { file: game, title: game.replace(/\.\w+$/, ""), tier: "game" });
-      if (moment) add(w.id, { file: moment, title: moment.replace(/\.\w+$/, ""), tier: "moment" });
-      // the team's own article first (a photo, never its logo), else the Commons photo found above
-      if (teams) {
-        const t = await bySearch([`${teams[0]}`]).catch(() => new Map());
-        const p = t.get(teams[0]);
-        if (p && TEAM.test(p.desc)) add(w.id, { ...p, tier: "team" });
-      }
-      if (team) add(w.id, { file: team, title: team.replace(/\.\w+$/, ""), tier: "team" });
-    }));
+    // no game, event or team photos (2026-12-13): keyword matches on Commons kept finding old or foreign teams
+    // (a 1953 Indiana team for an NCAA Finals story); a sports story without its person keeps its sport's photo
 
     // licence, credit, size and a thumbnail for every candidate, from Commons
     const files = [...new Set([...options.values()].flat().map((c) => c.file))], info = new Map();
@@ -212,7 +158,7 @@
   }
 
   window.SULYAP_WIKI = async (stories, photos) => {
-    const sig = "v4|" + stories.filter(needs(photos)).map((s) => s.id + ":" + s.title).join("|");
+    const sig = "v5|" + stories.filter(needs(photos)).map((s) => s.id + ":" + s.title).join("|");
     if (!stories.some(needs(photos))) return {};
     try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && c.sig === sig && Date.now() - c.t < DAY) return c.v; } catch {}
     // a slow answer still finishes and is saved, so the next page load has it

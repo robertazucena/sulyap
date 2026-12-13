@@ -23,6 +23,14 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const text = (html) => new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent.replace(/\s+/g, " ").trim();
   const ICON = {
+    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    peso: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4h5a4.5 4.5 0 0 1 0 9H8M5 7.5h14M5 10.5h14"/></svg>',
+    cal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    tag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>',
+    level: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h4v-5H4zM10 19h4V9h-4zM16 19h4V4h-4z"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    tick: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>',
     search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     out: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
@@ -145,7 +153,9 @@
         <section class="jb-list" aria-live="polite"><div id="jblist">${skeleton()}</div></section>
         <aside class="jb-side">
           <div class="jb-card-cta" id="jbalert">${ICON.bell}<div>${alertCard()}</div></div>
-          <div class="jb-card-cta alt">${ICON.brief}<div><h3>Hiring?</h3><p>Post an opening for free. An editor checks every post before it goes up.</p><button class="btn ghost" data-jb="post">Post a job</button></div></div>
+          <div class="jb-card-cta alt">${ICON.brief}<div><p class="jb-eyebrow">For employers</p><h3>Hiring? Post it here, free.</h3>
+            <ul class="jb-ticks"><li>${ICON.tick}Seen across the Philippines</li><li>${ICON.tick}Shown on the front page</li><li>${ICON.tick}Editor-checked, no fees</li></ul>
+            <button class="btn" data-jb="post">Post a job</button></div></div>
           <div class="jb-news"><h3>Hiring in the news</h3><div id="jbnews"></div></div>
         </aside>
       </div>
@@ -204,17 +214,19 @@
     lastFocus?.focus?.();
   }
   let openId = null;
+  const fact = (ic, k, v) => `<div><span class="jb-fi">${ICON[ic]}</span><dt>${k}</dt><dd>${v}</dd></div>`;
   const details = (j) => `<div class="jb-detail" id="jobd-${esc(j.id)}">
-      <dl class="jb-facts">${j.level ? `<div><dt>Level</dt><dd>${esc(j.level)}</dd></div>` : ""}
-        <div><dt>Where</dt><dd>${j.own ? "" : "Remote · "}${esc(j.geo)}</dd></div>
-        ${j.pay ? `<div><dt>Pay</dt><dd>${esc(j.pay)}</dd></div>` : ""}
-        ${j.expires ? `<div><dt>Apply by</dt><dd>${new Date(j.expires).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" })}</dd></div>` : ""}</dl>
+      <dl class="jb-facts jb-chips">${fact("pin", "Where", `${j.own ? "" : "Remote · "}${esc(j.geo)}`)}
+        ${j.pay ? fact("peso", "Pay", esc(j.pay)) : ""}${j.type ? fact("clock", "Type", esc(j.type)) : ""}${j.level ? fact("level", "Level", esc(j.level)) : ""}
+        ${fact("tag", "Field", esc(j.field))}
+        ${j.expires ? fact("cal", "Apply by", new Date(j.expires).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" })) : ""}</dl>
+      <h4 class="jb-about">About the role</h4>
       <p class="jb-excerpt">${esc(j.excerpt) || (j.own ? "The employer's page has the full description." : "The job site has the full description.")}</p>
       <div class="jb-detail-acts">${j.own
         ? `<a class="btn jb-apply" href="${esc(j.url)}" target="_blank" rel="noopener nofollow">Apply ${ICON.out}</a>
-      <p class="jb-fine">Opens ${esc(host(j.url))}. ${esc(j.company)} posted this on Sulyap and an editor checked it. Never pay a fee to apply.</p>`
+      <p class="jb-fine">${ICON.shield}<span>Opens ${esc(host(j.url))}. ${esc(j.company)} posted this on Sulyap and an editor checked it. Never pay a fee to apply.</span></p>`
         : `<a class="btn jb-apply" href="${esc(j.url)}" target="_blank" rel="noopener">Apply on ${SOURCE.name} ${ICON.out}</a>
-      <p class="jb-fine">Opens ${SOURCE.name}, where ${esc(j.company)} posted this job. Never pay a fee to apply.</p>`}</div></div>`;
+      <p class="jb-fine">${ICON.shield}<span>Opens ${SOURCE.name}, where ${esc(j.company)} posted this job. Never pay a fee to apply.</span></p>`}</div></div>`;
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return "the employer's page"; } };
   const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function setOpen(id, on) {
@@ -253,19 +265,22 @@
     ["Where and how", [["place", "Where is the job?", "City or province, or 'Remote'"], ["type", "Type", "", ["Full time", "Part time", "Contract", "Internship"]], ["pay", "Pay (optional)", "e.g. ₱22,000 to ₱28,000 a month"]]],
     ["How to apply", [["link", "Link to the job post or application page", "https://"], ["email", "Your email, so an editor can confirm", "you@company.ph"], ["deadline", "Apply by (optional)", "", "date"]]],
   ];
+  const STEP_DEK = ["Tell job seekers what the work is.", "Where the work happens, and what it pays.", "Where applicants go, and how we reach you.", "One last look before an editor checks it."];
   function postSheet() {
     const [name, fs] = STEPS[post.step] || [];
-    const dots = `<ol class="jb-steps">${[...STEPS.map((s) => s[0]), "Review"].map((n, i) => `<li class="${i < post.step ? "done" : i === post.step ? "on" : ""}">${n}</li>`).join("")}</ol>`;
+    const dots = `<ol class="jb-steps">${[...STEPS.map((s) => s[0]), "Review"].map((n, i) => `<li class="${i < post.step ? "done" : i === post.step ? "on" : ""}"><span class="jb-sn">${i < post.step ? ICON.tick : i + 1}</span><span class="jb-sl">${n}</span></li>`).join("")}</ol>`;
+    const head = `<div class="jb-fhead"><span class="jb-fic">${ICON.brief}</span><div><h2 id="jbsheet-h">Post a job</h2><p>Free · Step ${post.step + 1} of 4 · ${STEP_DEK[post.step]}</p></div></div>`;
     if (!name) {
       const rows = STEPS.flatMap((s) => s[1]).map(([k, l]) => `<div><dt>${esc(l.replace(" (optional)", ""))}</dt><dd>${esc(post.d[k] || "—")}</dd></div>`).join("");
-      return sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<p class="jb-muted">Check the details. An editor reviews every post before it appears on Sulyap.</p>
-        <dl class="jb-facts">${rows}</dl><p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts"><button class="btn ghost" data-jb="back">Back</button><button class="btn" data-jb="submit">Send for review</button></div>`);
+      return sheet(`${head}${dots}<dl class="jb-facts jb-review">${rows}</dl>
+        <p class="jb-note">${ICON.shield}<span>An editor reviews every post before it appears on Sulyap, usually within a day. We never share your email.</span></p><p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts"><button class="btn ghost" data-jb="back">Back</button><button class="btn" data-jb="submit">Send for review</button></div>`);
     }
+    const lab = (l) => /optional/.test(l) ? `${esc(l.replace(" (optional)", ""))} <em>Optional</em>` : esc(l);
     const field = ([k, l, ph, opt]) => Array.isArray(opt)
-      ? `<label><span>${l}</span><select name="${k}"${k === "field" ? " required" : ""}>${k === "field" ? `<option value="">Choose a field</option>` : ""}${opt.map((o) => `<option${post.d[k] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`
-      : opt === "area" ? `<label><span>${l}</span><textarea name="${k}" rows="3" maxlength="600" placeholder="${esc(ph)}">${esc(post.d[k] || "")}</textarea></label>`
-      : `<label><span>${l}</span><input name="${k}" type="${opt === "date" ? "date" : k === "email" ? "email" : k === "link" ? "url" : "text"}" placeholder="${esc(ph)}" value="${esc(post.d[k] || "")}"${k === "link" ? ' pattern="https?://.+" title="Start with https://"' : ""}${opt === "date" ? ` min="${today()}"` : ` maxlength="${k === "link" ? 500 : k === "email" ? 200 : 120}"`}${/optional/.test(l) ? "" : " required"}></label>`;
-    sheet(`<h2 id="jbsheet-h">Post a job</h2>${dots}<form class="jb-form" id="jbform">${fs.map(field).join("")}<input class="jb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      ? `<label class="jb-f-${k}"><span>${lab(l)}</span><select name="${k}"${k === "field" ? " required" : ""}>${k === "field" ? `<option value="">Choose a field</option>` : ""}${opt.map((o) => `<option${post.d[k] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`
+      : opt === "area" ? `<label class="jb-f-${k}"><span>${lab(l)}</span><textarea name="${k}" rows="3" maxlength="600" placeholder="${esc(ph)}">${esc(post.d[k] || "")}</textarea></label>`
+      : `<label class="jb-f-${k}"><span>${lab(l)}</span><input name="${k}" type="${opt === "date" ? "date" : k === "email" ? "email" : k === "link" ? "url" : "text"}" placeholder="${esc(ph)}" value="${esc(post.d[k] || "")}"${k === "link" ? ' pattern="https?://.+" title="Start with https://"' : ""}${opt === "date" ? ` min="${today()}"` : ` maxlength="${k === "link" ? 500 : k === "email" ? 200 : 120}"`}${/optional/.test(l) ? "" : " required"}></label>`;
+    sheet(`${head}${dots}<form class="jb-form jb-form-${post.step}" id="jbform">${fs.map(field).join("")}<input class="jb-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="jb-err" id="jberr" hidden></p><div class="jb-form-acts">${post.step ? '<button type="button" class="btn ghost" data-jb="back">Back</button>' : ""}<button class="btn">Next</button></div></form>`);
   }
   // ---------- job alerts ----------
@@ -274,8 +289,8 @@
   const asFilt = (a) => ({ q: a.q || "", where: a.open_to || "all", type: a.type || "all", field: a.field || "all" });
   const sameAsScreen = () => ALERT && describe(asFilt(ALERT)) === describe(filt);
   function alertCard() {
-    if (!ALERT) return `<h3>Job alerts</h3><p>Get one email a day when new jobs match your filters.</p><button class="btn" data-jb="alert">Turn on alerts</button>`;
-    return `<h3>Job alerts are on</h3><p>A daily email for <b>${esc(describe(asFilt(ALERT)))}</b>.</p>
+    if (!ALERT) return `<p class="jb-eyebrow">Free with an account</p><h3>Job alerts</h3><p>One email a day when new jobs match your filters. No new jobs, no email.</p><button class="btn" data-jb="alert">Turn on alerts</button>`;
+    return `<p class="jb-eyebrow"><span class="jb-live"></span>Active</p><h3>Job alerts are on</h3><p>A daily email for <b>${esc(describe(asFilt(ALERT)))}</b>.</p>
       <div class="jb-alert-acts">${sameAsScreen() ? "" : '<button class="btn" data-jb="alert">Use these filters</button>'}<button class="jb-clear" data-jb="alertoff">Turn off</button></div>`;
   }
   const paintAlert = () => { const c = $("#jbalert > div"); if (c) c.innerHTML = alertCard(); };
@@ -358,7 +373,8 @@
   document.addEventListener("change", (e) => { const k = e.target.dataset?.sel; if (!k || !$("#jobspg")) return; filt[k] = e.target.value; paint(); });
   let qt = null;
   document.addEventListener("input", (e) => { if (e.target.id !== "jbq") return; clearTimeout(qt); qt = setTimeout(() => { filt.q = e.target.value.trim(); paint(); }, 150); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#jbsheet")?.hidden) { e.stopPropagation(); closeSheet(); } }, true);
+  // only while the job sheet is open: with no sheet on the page, `!$("#jbsheet")?.hidden` was true and swallowed every Escape (the search box couldn't close)
+  document.addEventListener("keydown", (e) => { const sh = $("#jbsheet"); if (e.key === "Escape" && sh && !sh.hidden) { e.stopPropagation(); closeSheet(); } }, true);
   // signing in or out: read the member's alert; after signing in from the alert sheet, finish turning it on
   document.addEventListener("sulyap:member", async () => {
     if (!$("#jobspg")) { ALERT = undefined; return; }
@@ -375,12 +391,11 @@
     const jobs = all().filter(live), pick = jobs.filter((j) => j.own).concat(jobs.filter((j) => !j.own).sort((a, b) => b.posted - a.posted)).slice(0, HOME_N);
     if (!pick.length) return;
     el.dataset.done = 1;
-    el.innerHTML = `<div class="sec-h"><h2>Jobs<span class="cnt">${jobs.length}${hasMore ? "+" : ""}</span></h2><a href="#/jobs">All jobs</a></div>
+    el.innerHTML = `<div class="sec-h"><h2>Jobs<span class="cnt">${jobs.length}${hasMore ? "+" : ""}</span></h2><div class="jb-home-acts"><span class="jb-home-hire">Hiring? <a href="#/jobs" data-home-post>Post a job</a>, free.</span><a class="btn jb-home-all" href="#/jobs">Browse all jobs</a></div></div>
       <p class="jb-home-dek">Remote work open to people in the Philippines, plus openings employers post on Sulyap.</p>
       <div class="jb-home-grid">${pick.map((j) => `<a class="jb-tile" href="#/jobs/${encodeURIComponent(j.id)}">${logo(j)}
         <span class="jb-tile-main"><small>${esc(j.company)}</small><b>${esc(j.title)}</b>
-        <span class="jb-tile-meta">${[j.own ? "Posted on Sulyap" : j.where === "ph" ? "For PH-based applicants" : "Open worldwide", j.type, ago(j.posted)].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("")}</div>
-      <p class="jb-home-foot"><a href="#/jobs">Browse all jobs</a><span>Hiring? <a href="#/jobs" data-home-post>Post a job</a>, free.</span></p>`;
+        <span class="jb-tile-meta">${[j.own ? "Posted on Sulyap" : j.where === "ph" ? "For PH-based applicants" : "Open worldwide", j.type, ago(j.posted)].filter(Boolean).map(esc).join(" · ")}</span></span></a>`).join("")}</div>`;
     el.hidden = false;
   }
   document.addEventListener("click", (e) => {

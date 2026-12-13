@@ -245,6 +245,31 @@ header.top{view-transition-name:site-header}
 .pl-word svg{color:var(--mango);margin-top:-3px;width:9px;height:9px}
 .pl-cap{font:500 11px/1 var(--sans);color:var(--muted);letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){.pl-flip{animation:none!important}}
+/* story image: reviewed with the story */
+.imgcard{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:18px;align-items:start;margin:0 0 22px;padding:14px;border:1px solid var(--rule);border-radius:var(--r-ctl,6px);background:var(--card)}
+.imgcard figure{margin:0}
+.imgcard img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:var(--r-ctl,6px);background:var(--field)}
+.imgcard figcaption{margin-top:6px;font-size:11.5px;line-height:1.4;color:var(--faint);overflow-wrap:anywhere}
+.imgcard figcaption a{color:inherit}
+.imgcard h4{margin:0 0 4px;font:600 14px var(--sans)}
+.imgcard .why{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--muted)}
+.imgcard .btns{display:flex;flex-wrap:wrap;gap:8px}
+.imgcard .btn{padding:6px 12px;font-size:13px}
+.imgcard .ok{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:600;font-size:13px;margin:0 0 10px}
+.imgcard .ok svg{width:14px;height:14px}
+.picks{grid-column:1/-1;display:none}
+.picks.on{display:block}
+.picks .why{margin:0 0 10px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pick-ph{display:block;padding:0;border:1px solid var(--rule);border-radius:var(--r-ctl,6px);background:var(--card);cursor:pointer;text-align:left;overflow:hidden;color:var(--ink)}
+.pick-ph:hover{border-color:var(--rule-2)}
+.pick-ph.on{box-shadow:0 0 0 2px var(--ink)}
+.pick-ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--field)}
+.pick-ph span{display:block;padding:6px 8px;font-size:12px;font-weight:600}
+
+.q .imp{font-variant-numeric:tabular-nums}
+@media (max-width:760px){.imgcard{grid-template-columns:1fr}}
+/* Ask Claude: replaces the sources rail while open */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
@@ -302,6 +327,11 @@ header.top{view-transition-name:site-header}
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastUndo" class="hidden">Undo</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- the site's photo library: shows the editor the generic photo a story without its own image gets -->
+<script src="photos.js?v=20261213q"></script>
+<script src="photos-commons.js?v=20261213q"></script>
+<script src="photos-sports.js?v=20261213q"></script>
+<script src="photos-subjects.js?v=20261213q"></script>
 <script>
 const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
 const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser
@@ -362,7 +392,9 @@ async function boot() {
   if (btn) { document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === btn))); status = tab; }
   history.replaceState(null, "", location.pathname);
   try { await counts(); await load(h.get("story") ? +h.get("story") : undefined); }
-  finally { $("#boot").classList.add("hidden"); ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.remove("hidden")); }
+  finally { $("#boot").classList.add("hidden"); ["#tabs", "#run", "#draftNow", "#me", "#desk"].forEach((s) => $(s).classList.remove("hidden"));
+    // the first story opened while the desk was hidden, where its text boxes measured 0 tall: size them now
+    document.querySelectorAll(".ed").forEach(grow); }
 }
 function showSignin(msg = "") {
   $("#boot").classList.add("hidden");
@@ -428,8 +460,12 @@ function queueItem(s) {
   return `<li><button class="q" data-id="${s.id}" aria-current="false">
     <h3>${esc(s.title)}</h3>
     <div class="row"><span class="dots" aria-label="${outs.length} outlets">${outs.slice(0, 4).map((o) => `<i style="background:${OUTLET[o] || "#475569"}" title="${esc(o)}">${ini(o)}</i>`).join("")}</span>
-    <span>${TOPICS[s.topic] || s.topic}, ${when}</span>${status === "review" && s.draft_notes ? '<span class="flag">Check</span>' : ""}</div></button></li>`;
+    <span>${TOPICS[s.topic] || s.topic}, ${when}${impactOf(s) ? ` · <span class="imp" title="Impact rating from Claude">Impact ${impactOf(s)}/5</span>` : ""}</span>${status === "review" && notesOnly(s.draft_notes) ? '<span class="flag">Check</span>' : ""}</div></button></li>`;
 }
+// the newsroom puts "Impact N/5: why" on the first line of its notes (newsroom/index.ts)
+const IMPACT = /^Impact (\d)\/5[^\n]*\n?/;
+const impactOf = (s) => +((s.draft_notes || "").match(IMPACT) || [])[1] || 0;
+const notesOnly = (n) => (n || "").replace(IMPACT, "").trim();
 function emptyQueue() {
   if (status === "review") return `<li class="qempty"><b>You're all caught up.</b>New drafts arrive every 2 hours. Press <strong>Draft now</strong> if something big is breaking.</li>`;
   return `<li class="qempty"><b>Nothing here yet.</b>${status === "published" ? "Stories you publish will appear here." : "Drafts you reject will appear here."}</li>`;
@@ -469,6 +505,7 @@ async function open(id) {
       <label class="pick"><small>Place</small><input id="f-place" value="${esc(s.place || "")}" placeholder="Anywhere"></label>
       <label class="pick"><small>Art</small>${sel("scene", SCENES, s.scene)}${ICON.down}</label>
     </div>
+    <section class="imgcard" id="imgcard" aria-label="Story image"></section>
     <label class="sr" for="f-title">Title</label><textarea class="ed title" id="f-title" rows="1">${esc(s.title)}</textarea>
     <div class="limit" id="limit"></div>
     <label class="sr" for="f-dek">Dek</label><textarea class="ed dek" id="f-dek" rows="1" placeholder="One sentence on why this matters">${esc(s.dek || "")}</textarea>
@@ -486,13 +523,96 @@ async function open(id) {
       <span class="tick" aria-hidden="true">${ICON.tick}</span>
       <div class="who"><i style="background:${OUTLET[a.sources?.name] || "#475569"}"></i>${esc(a.sources?.name)}<time>${ago(a.published_at)}</time></div>
       <div class="hl">${esc(a.title)}</div>${a.summary ? `<div class="sum">${esc(a.summary)}</div>` : ""}</a>`).join("")}
-    ${s.draft_notes ? `<div class="notes"><h3>${ICON.flag}Claude flagged these</h3><p>${esc(s.draft_notes)}</p></div>` : ""}`;
+    ${(s.draft_notes || "").match(IMPACT) ? `<p class="sub" style="margin-top:18px">${esc(s.draft_notes.match(IMPACT)[0].trim())}</p>` : ""}
+    ${notesOnly(s.draft_notes) ? `<div class="notes"><h3>${ICON.flag}Claude flagged these</h3><p>${esc(notesOnly(s.draft_notes))}</p></div>` : ""}`;
 
   $("#page").scrollTop = 0; $("#rail").scrollTop = 0;
   document.querySelectorAll(".ed").forEach((t) => { grow(t); t.addEventListener("input", () => { grow(t); touched(); }); });
   document.querySelectorAll(".pick select,.pick input").forEach((el) => el.addEventListener("input", touched));
   $("#f-title").addEventListener("input", limit); limit(); checked();
   wireActions(s);
+  imageCard(s);
+}
+
+/* ---------------- story image: keep, use generic, or pick another outlet's photo ---------------- */
+// what readers will see: the newsroom's own photo, else the site's generic photo for the story's sport or subject
+function shownImage(s) {
+  if (s.photo?.url) {
+    if (s.photo.tier === "source") return { url: s.photo.url, credit: s.photo.credit || `Photo: ${s.photo.site}`, page: s.photo.page, own: true,
+      kind: `${s.photo.site}'s own photo from their report, credited and linked to it. Check it shows this story, not a file photo of something else` };
+    const kind = s.photo.tier === "player" ? `Photo of ${s.photo.title}, found by the newsroom` : s.photo.tier === "subject" ? `Photo of ${s.photo.title}, found by the newsroom` : `Newsroom photo: ${s.photo.title}`;
+    return { url: s.photo.url, credit: s.photo.credit || `${s.photo.by} / ${s.photo.site}`, page: s.photo.page, kind, own: true };
+  }
+  const g = window.SULYAP_ASSIGN ? SULYAP_ASSIGN([{ ...s, mins: 0 }])[s.id] : null;
+  if (!g) return { url: "", credit: "", page: "", kind: "Generic photo", own: false };
+  const what = g.sport ? g.sport.replace(/^sp_/, "") : g.onTopic ? "subject" : s.scene;
+  return { url: g.src, credit: `${g.by} / ${g.site}`, page: g.page || "", own: false,
+    kind: `Generic ${what} photo (a representative picture, not this event; the site may pick another of the same kind)` };
+}
+function imageCard(s) {
+  const el = $("#imgcard"); if (!el) return;
+  const im = shownImage(s);
+  el.innerHTML = `<figure>${im.url ? `<img src="${esc(im.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <figcaption>${im.page ? `<a href="${esc(im.page)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit)}</figcaption></figure>
+    <div>
+      <h4>Image</h4>
+      <p class="why">${esc(im.kind)}.</p>
+      ${s.photo_ok_at && im.own ? `<p class="ok">${ICON.tick} You kept this image ${ago(s.photo_ok_at)}</p>` : ""}
+      <div class="btns">
+        ${im.own && !s.photo_ok_at ? '<button class="btn" id="imgKeep">Keep image</button>' : ""}
+        ${im.own ? '<button class="btn" id="imgGeneric">Use generic photo</button>' : ""}
+        <button class="btn" id="imgOutlets">${s.photo?.tier === "source" ? "Try another outlet's photo" : "Use an outlet's photo"}</button>
+      </div>
+    </div>
+    <div class="picks" id="picks" aria-live="polite"></div>`;
+  const on = (id, fn) => $(id) && ($(id).onclick = fn);
+  on("#imgKeep", () => setImage({ photo_ok_at: new Date().toISOString() }, "Image kept."));
+  on("#imgGeneric", () => {
+    const before = { photo: s.photo, photo_ok_at: s.photo_ok_at };
+    setImage({ photo: null, photo_ok_at: null }, "Switched to the generic photo.", () => setImage(before, "Undone."));
+  });
+  on("#imgOutlets", () => outletPicks(s));
+}
+// "Try another outlet's photo": each outlet's own photo from its report, fetched by the desk function
+const picksFor = new Map(); // story id -> photos, kept while the desk is open
+async function outletPicks(s) {
+  const el = $("#picks"); if (!el) return;
+  if (el.classList.contains("on") && picksFor.has(s.id)) { el.classList.remove("on"); return; }
+  el.classList.add("on");
+  if (!picksFor.has(s.id)) {
+    el.innerHTML = `<p class="why">Looking at each outlet's report…</p>`;
+    try {
+      const { data } = await sb.auth.getSession();
+      const res = await fetch(`${URL_}/functions/v1/desk`, { method: "POST",
+        headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "photos", story_id: s.id }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(out.photos)) throw new Error(out.error || `status ${res.status}`);
+      picksFor.set(s.id, out.photos);
+    } catch (e) {
+      el.classList.remove("on");
+      return toast(/not found|404|Failed to fetch/i.test(e.message) ? "Outlet photos aren't switched on yet: the desk function needs deploying." : "Couldn't get the outlets' photos: " + e.message);
+    }
+  }
+  if (!current || current.id !== s.id) return;
+  const list = picksFor.get(s.id);
+  el.innerHTML = list.length
+    ? `<p class="why">Each outlet's photo from its own report. Pick the one that shows this story best. Wire photos (AFP, Reuters, AP, Getty) are left out.</p>
+       <div class="pickgrid">${list.map((p, i) => `<button class="pick-ph${s.photo?.url === p.url ? " on" : ""}" data-i="${i}" title="${esc(p.title)}">
+         <img src="${esc(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(p.site)}${s.photo?.url === p.url ? " · in use" : ""}</span></button>`).join("")}</div>`
+    : `<p class="why">No usable outlet photo for this story: the outlets block us, have no photo, or use a wire photo.</p>`;
+  el.querySelectorAll(".pick-ph").forEach((b) => b.onclick = () => {
+    const p = list[+b.dataset.i], before = { photo: s.photo, photo_ok_at: s.photo_ok_at };
+    if (s.photo?.url === p.url) return;
+    setImage({ photo: p, photo_ok_at: new Date().toISOString() }, `Using ${p.site}'s photo.`, () => setImage(before, "Undone."));
+  });
+}
+async function setImage(change, msg, undo) {
+  if (!current) return;
+  const id = current.id;
+  const { error } = await sb.from("stories").update(change).eq("id", id);
+  if (error) return toast("Couldn't update the image: " + error.message);
+  Object.assign(current, change); imageCard(current); toast(msg, undo);
 }
 
 function actionsFor(s) {
@@ -562,6 +682,7 @@ async function decide(to, msg) {
   if (bad) return toast(bad);
   const from = current.status, id = current.id;
   const extra = to === "published" || to === "rejected" ? { reviewed_by: me.id, reviewed_at: new Date().toISOString() } : {};
+  if (to === "published" && current.held_at) Object.assign(extra, { held_at: null, hold_note: null }); // publishing settles a hold
   if (to === "review" && from === "published") extra.published_at = null;
   document.querySelectorAll(".actions .btn").forEach((b) => (b.disabled = true));
   const { error } = await sb.from("stories").update({ ...f, status: to, ...extra }).eq("id", id);

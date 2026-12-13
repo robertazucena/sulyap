@@ -73,3 +73,18 @@ header.top{view-transition-name:site-header}
 @keyframes pg-out{to{opacity:0}}
 @keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* Same motion as the rest of Sulyap (styles.css + motion.js): the page turn between pages, the header held in place,
+   and the left-to-right fade-in of each block on arrival. Both pages must opt in for the cross-page transition. */
+@view-transition{navigation:auto}
+header.top{view-transition-name:site-header}
+::view-transition-old(root){animation:pg-out .14s ease-in both}
+::view-transition-new(root){animation:pg-in .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pg-out{to{opacity:0;transform:translateX(14px)}}
+@keyframes pg-in{from{opacity:0;transform:translateX(-14px)}}
+@keyframes lg-in{from{opacity:0;transform:translateX(-14px)}}
+main.doc>*{animation:lg-in .7s cubic-bezier(.16,1,.3,1) both}
+main.doc>:nth-child(2){animation-delay:60ms}main.doc>:nth-child(3){animation-delay:120ms}main.doc>:nth-child(4){animation-delay:180ms}
+main.doc>:nth-child(5){animation-delay:240ms}main.doc>:nth-child(6){animation-delay:300ms}main.doc>:nth-child(7){animation-delay:360ms}
+main.doc>:nth-child(n+8){animation-delay:420ms}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root),main.doc>*{animation:none}}

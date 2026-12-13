@@ -53,7 +53,7 @@
       place: r.place || (r.region === "National" ? "Philippines" : r.region),
       scene: r.scene || "city",
       mins: minsAgo(r.published_at),
-      reviewed: r.reviewed !== false, // sports and entertainment briefs may go live before an editor checks them
+      reviewed: r.reviewed !== false, // every brief is approved by an editor now; the "not yet reviewed" label is only a safety net
       title: r.title,
       dek: r.dek || "",
       brief: r.brief || [],
@@ -86,7 +86,7 @@
 
   function start() {
     const s = document.createElement("script");
-    s.src = "script.js";
+    s.src = "script.js?v=20261213q"; // bump the version with every deploy that changes script.js
     document.body.appendChild(s);
   }
 

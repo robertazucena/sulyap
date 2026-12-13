@@ -16,7 +16,7 @@
   const btn = document.createElement("button");
   btn.className = "iconbtn acct"; btn.id = "acct"; btn.type = "button";
   const tools = $("header.top .tools");
-  if (tools) tools.insertBefore(btn, $("#theme"));
+  if (tools) tools.append(btn); // theme, saved, then the account
   const paintBtn = () => {
     btn.innerHTML = member ? `<span class="acct-av">${esc(member.display_name.trim()[0] || "S").toUpperCase()}</span>` : ICON;
     btn.setAttribute("aria-label", member ? `Your account, ${member.display_name}` : "Sign in or join Sulyap");

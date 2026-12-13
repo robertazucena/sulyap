@@ -78,7 +78,14 @@ def main(site):
             if not ext or len(data) < 300:
                 continue
             path = f"logos/{slug}.{ext}"
-            open(f"{site}/{path}", "wb").write(data)
+            if ext in ("png", "jpg", "webp", "gif", "ico"):
+                # shown at 52px at most: keep a 128px WebP (sharp on 2x screens, a few KB)
+                from PIL import Image
+                import io
+                im = Image.open(io.BytesIO(data)).convert("RGBA"); im.thumbnail((128, 128), Image.LANCZOS)
+                path = f"logos/{slug}.webp"; im.save(f"{site}/{path}", "WEBP", quality=88, method=6)
+            else:
+                open(f"{site}/{path}", "wb").write(data)
             logos[name] = path
             print(f"{name}: {path} ({len(data)} B) from {url}", file=sys.stderr)
             break

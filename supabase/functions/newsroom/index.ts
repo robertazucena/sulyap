@@ -10,7 +10,7 @@
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { findPhoto } from "./photos.ts";
+import { findPhoto, sourcePhoto } from "./photos.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -19,10 +19,13 @@ const MODEL = Deno.env.get("DRAFT_MODEL") ?? "claude-haiku-5-5"; // cheapest; se
 
 // Minimum gap between runs, so a stray or repeated call can't burn feeds or API credit.
 const MIN_GAP_MIN = { collect: 8, draft: 25, photos: 10 } as const;
-const PHOTO_TOPICS = ["sports", "ent"]; // the topics whose photo is always looked up (the others use site/photos.js first)
+const PHOTO_TOPICS = ["sports", "ent"]; // when no outlet photo is usable, these look for the featured person's free photo
+const PHOTO_WINDOW_H = 48; // only new stories get a photo looked up (no backfill of older ones)
 const PHOTO_BUDGET_MS = 45_000; // per run: a story takes about 3 s (one Wikimedia request at a time)
 const DRAFTS_PER_RUN = 6; // Claude calls per run (one per story group)
-const DRAFTS_PER_DAY = 60; // rolling 24-hour cap
+const DRAFTS_PER_DAY = 15; // new stories per Manila day (from midnight): the editor's desk gets the 15 most-covered
+const MIN_IMPACT = 4; // Claude rates each story 1-5 for readers (STORY_SCHEMA.impact); below this it is not drafted
+const MIN_OUTLETS = 3; // popular news only: a group needs this many different outlets reporting it before it is drafted
 const MAX_GROUP_ITEMS = 8; // items sent per group
 const ITEM_WINDOW_H = 18; // unassigned items older than this are left alone (more feeds: 36h of headlines took too long to match)
 const KNOWN_STORY_WINDOW_H = 72; // recent stories Claude checks a group against, so one event never becomes two stories
@@ -31,8 +34,6 @@ const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached
 const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
 const AUTO_TOPICS = new Set<string>([]); // none: an editor approves everything
 const SPORTS_OUTLETS = new Set(["Tiebreaker Times", "Daily Tribune"]); // feeds that carry only sports
-// Sports first: groups from sports feeds or with sports words are drafted before anything else.
-const SPORTY = /\b(gilas|pba|uaap|ncaa|fiba|nba|pvl|mpbl|boxing|boxer|bout|knockout|volleyball|basketball|football|tennis|golf|chess|olympic|sea games|asian games|athlete|coach|tournament|championship|finals?|semis?|quarterfinals?|playoffs?|league|beats|routs|edges|downs|cagers?|spikers?|booters?|e-?sports|mlbb)\b|\d{2,3}-\d{2,3}/i;
 const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"] as const;
 const SCENES = [
   "bank", "city", "civic", "clinic", "coast", "court", "farm", "film", "fintech",
@@ -141,16 +142,19 @@ async function collect() {
 // ---------------------------------------------------------------- step 2: group (free) + draft (cheap)
 // 1. Free: new items that clearly match a recent story are attached to it (outlet joins "who covered it").
 // 2. Free: remaining items are grouped by headline similarity across different outlets.
-// 3. Paid, small: one Claude call per group (2+ outlets), capped per run and per day.
+// 3. Paid, small: one Claude call per group (3+ outlets, most-covered first), capped per run and at 15 new stories a
+//    Manila day; Claude rates each for impact and only 4/5 and up are drafted.
 
 const STORY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["same_event", "item_ids", "existing_story_id", "topic", "region", "place", "scene", "title", "dek", "brief", "facts", "notes"],
+  required: ["same_event", "item_ids", "existing_story_id", "impact", "impact_reason", "topic", "region", "place", "scene", "title", "dek", "brief", "facts", "notes"],
   properties: {
     same_event: { type: "boolean", description: "true only if at least two items from different outlets report the same specific event" },
     item_ids: { type: "array", items: { type: "integer" }, description: "ids of the items that report that one event" },
     existing_story_id: { type: "integer", description: "id of the story under ALREADY ON SULYAP that covers this same event, or 0 if none does" },
+    impact: { type: "integer", enum: [1, 2, 3, 4, 5], description: "How much this story matters to Sulyap's readers, 1 (routine) to 5 (major)" },
+    impact_reason: { type: "string", description: "One short sentence: why this rating" },
     topic: { type: "string", enum: [...TOPICS] },
     region: { type: "string", enum: [...REGIONS] },
     place: { type: "string", description: "Province or city, or empty string" },
@@ -173,6 +177,17 @@ Next, check the list ALREADY ON SULYAP. If a story there covers the same specifi
 - brief: 2 or 3 short paragraphs (40-70 words each) in your own words.
 - facts: 2 to 4 short factual bullets taken from the items.
 - notes: tell the editor about anything conflicting, uncertain or missing.
+- impact: rate how much the story matters to a broad Philippine audience, and how likely they are to read and share it:
+  5 major: national decisions and laws that touch daily life, big disasters, typhoons and quakes, prices of fuel, rice and power, a major crime or scandal with national reach, championship results and Filipino athletes winning abroad, very big celebrity news.
+  4 strong: notable government, business or court news with clear effect on people, playoff and finals games in the PBA, UAAP, NCAA and PVL, national-team games, notable NBA news (not a routine regular-season game), widely followed showbiz news.
+  3 ordinary: routine government announcements, regular-season games, company results that touch few people, follow-ups that add little.
+  2 or 1 minor: press releases, small local events, promotions, listicles, events, rumours.
+  Sulyap publishes quality news only (the owner's rule), so rate these 3 or lower, however many outlets ran them:
+  feature stories and profiles; opinion, columns and analysis pieces; looks back at old events; foreign news with no
+  Philippine angle unless it is world-changing; plans and "expected to" stories; routine lotto results; reality-TV
+  evictions, pageant results without a Filipino winner, celebrity social-media posts and giveaways; studies of social
+  media comments and focus groups; previews of games that will be over by the time readers see the story.
+  Also weigh whether the story has a clear subject a reader recognises (a named person, team or place): those read better and are more likely to have a matching photo. Rate honestly; most days only a handful of stories deserve 5.
 Rules: use only facts stated in the items; never add outside knowledge, figures or quotes. When outlets disagree, say so in the brief and in notes. Attribute claims ("police said", "according to PAGASA"). Neutral tone, no opinion. Pick the closest topic, region (National for nationwide or Manila-government news) and illustration scene.`;
 
 type Item = { id: number; title: string; summary: string | null; source_id: number; outlet: string; fetched_at: string; section?: string | null };
@@ -224,11 +239,12 @@ async function draft(arc?: Archive) {
     groupsMap.set(root, [...(groupsMap.get(root) ?? []), it]);
   }
   const outlets = (g: Item[]) => new Set(g.map((i) => i.source_id)).size;
-  const sporty = (g: Item[]) => (g.some((i) => i.section === "sports" || SPORTY.test(i.title)) ? 1 : 0);
+  const newest = (g: Item[]) => Math.max(...g.map((i) => Date.parse(i.fetched_at)));
+  // the most-covered news first (most outlets), then the freshest; a story two outlets carry waits for a third
   let groups = [...groupsMap.values()]
-    .filter((g) => outlets(g) >= 2)
-    .map((g) => g.slice(0, MAX_GROUP_ITEMS))
-    .sort((a, b) => sporty(b) - sporty(a) || outlets(b) - outlets(a));
+    .filter((g) => outlets(g) >= (arc ? 2 : MIN_OUTLETS))
+    .sort((a, b) => outlets(b) - outlets(a) || newest(b) - newest(a))
+    .map((g) => g.slice(0, MAX_GROUP_ITEMS));
 
   // never pay twice for a group already judged "not one event"
   const sig = (g: Item[]) => g.map((i) => i.id).sort((a, b) => a - b).join(",");
@@ -236,10 +252,11 @@ async function draft(arc?: Archive) {
   const skippedSet = new Set((skipped ?? []).map((s) => s.sig));
   groups = groups.filter((g) => !skippedSet.has(sig(g)));
 
-  // 3. budget: per run and per rolling 24 hours
+  // 3. budget: per run and per Manila day (UTC+8, no daylight saving)
+  const manilaMidnight = new Date(Math.floor((now + 8 * 3600_000) / 86_400_000) * 86_400_000 - 8 * 3600_000).toISOString();
   const { count: today } = await db
     .from("stories").select("id", { count: "exact", head: true })
-    .eq("drafted_by", "claude").gte("created_at", new Date(now - 86_400_000).toISOString());
+    .eq("drafted_by", "claude").gte("created_at", manilaMidnight);
   const budget = arc ? arc.max : Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return { groups: groups.length, skipped: "ANTHROPIC_API_KEY secret not set" };
 
@@ -292,7 +309,8 @@ async function draft(arc?: Archive) {
       continue;
     }
     const usedOutlets = new Set(g.filter((i) => used.includes(i.id)).map((i) => i.source_id)).size;
-    if (!s.same_event || usedOutlets < 2 || !s.title) {
+    // quality bar (live desk only): the editor sees at most 15 a day, so routine news is left out
+    if (!s.same_event || usedOutlets < 2 || !s.title || (!arc && (s.impact ?? 0) < MIN_IMPACT)) {
       await db.from("skipped_groups").upsert({ sig: sig(g) });
       continue;
     }
@@ -302,7 +320,7 @@ async function draft(arc?: Archive) {
       ...(auto && !arc ? { published_at: new Date().toISOString() } : {}),
       topic: s.topic, region: s.region, place: s.place || null, scene: s.scene,
       title: s.title, dek: s.dek, brief: s.brief, facts: s.facts,
-      drafted_by: "claude", draft_model: m.model ?? MODEL, draft_notes: s.notes || null,
+      drafted_by: "claude", draft_model: m.model ?? MODEL, draft_notes: [s.impact ? `Impact ${s.impact}/5${s.impact_reason ? ": " + s.impact_reason : "."}` : "", s.notes || ""].filter(Boolean).join("\n") || null,
       // archive: dated when the second outlet carried it, i.e. when Sulyap would have run it
       ...(arc ? (() => {
         const at = g.filter((i) => used.includes(i.id)).map((i) => i.fetched_at).sort()[1] ?? g[0].fetched_at;
@@ -327,17 +345,23 @@ async function draft(arc?: Archive) {
 
 // Newest unchecked stories first, so today's stories get their photo within a run or two; a story that
 // errors (Wikimedia busy) is left unchecked and tried again next run.
+// Every section: the photo of an outlet that reported it first (photos.ts sourcePhoto, credited and linked to their
+// article); for sports and entertainment, the featured person's free photo when no outlet photo is usable; otherwise
+// null and the site shows its generic photo. Only stories from the last PHOTO_WINDOW_H hours: no backfill.
 async function photos() {
   if (!(await claimRun("photos"))) return { skipped: "ran recently" };
-  const { data, error } = await db.from("stories").select("id,topic,title,dek,brief")
-    .in("status", ["published", "review"]).in("topic", PHOTO_TOPICS).is("photo_checked_at", null)
+  const since = new Date(Date.now() - PHOTO_WINDOW_H * 3600_000).toISOString();
+  const { data, error } = await db.from("stories").select("id,topic,title,dek,brief,created_at,articles(url,title,published_at,sources(name))")
+    .in("status", ["published", "review"]).is("photo_checked_at", null).gte("created_at", since)
     .order("created_at", { ascending: false }).limit(25);
   if (error) throw error;
   const start = Date.now(), done: Record<string, string> = {};
   for (const s of data ?? []) {
     if (Date.now() - start > PHOTO_BUDGET_MS) break;
     try {
-      const p = await findPhoto(s);
+      const arts = (s.articles ?? []).map((a: any) => ({ url: a.url, title: a.title, published_at: a.published_at, outlet: a.sources?.name || "" }))
+        .filter((a: { outlet: string }) => a.outlet);
+      const p = (await sourcePhoto(arts, s.created_at)) ?? (PHOTO_TOPICS.includes(s.topic) ? await findPhoto(s) : null);
       await db.from("stories").update({ photo: p, photo_checked_at: new Date().toISOString() }).eq("id", s.id);
       done[s.id] = p ? p.tier : "none";
     } catch (e) {

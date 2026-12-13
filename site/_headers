@@ -8,3 +8,53 @@
 /dashboard.html
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+# Long caching. Every page loads its own CSS and JS as file?v=<version>, and each deploy that changes them bumps
+# the version (index.html, live.js, review.html, privacy.html, terms.html), so these can be kept for a year.
+# A new CSS or JS file must be loaded with ?v= too, and listed here.
+/ink.js
+  Cache-Control: public, max-age=31536000, immutable
+/jobs.css
+  Cache-Control: public, max-age=31536000, immutable
+/jobs.js
+  Cache-Control: public, max-age=31536000, immutable
+/legal.css
+  Cache-Control: public, max-age=31536000, immutable
+/live.js
+  Cache-Control: public, max-age=31536000, immutable
+/logos.js
+  Cache-Control: public, max-age=31536000, immutable
+/member.js
+  Cache-Control: public, max-age=31536000, immutable
+/motion.js
+  Cache-Control: public, max-age=31536000, immutable
+/nav.js
+  Cache-Control: public, max-age=31536000, immutable
+/photos-commons.js
+  Cache-Control: public, max-age=31536000, immutable
+/photos-sports.js
+  Cache-Control: public, max-age=31536000, immutable
+/photos-subjects.js
+  Cache-Control: public, max-age=31536000, immutable
+/photos.js
+  Cache-Control: public, max-age=31536000, immutable
+/poll-photos.js
+  Cache-Control: public, max-age=31536000, immutable
+/poll.js
+  Cache-Control: public, max-age=31536000, immutable
+/routes.js
+  Cache-Control: public, max-age=31536000, immutable
+/script.js
+  Cache-Control: public, max-age=31536000, immutable
+/share.js
+  Cache-Control: public, max-age=31536000, immutable
+/styles.css
+  Cache-Control: public, max-age=31536000, immutable
+/wiki-photos.js
+  Cache-Control: public, max-age=31536000, immutable
+
+# Photos and outlet logos keep their names; a week is safe if one is ever replaced in place.
+/photos/*
+  Cache-Control: public, max-age=604800
+/logos/*
+  Cache-Control: public, max-age=604800
