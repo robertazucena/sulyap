@@ -134,7 +134,7 @@
       && (!f.q || `${j.title} ${j.company} ${j.field}`.toLowerCase().includes(f.q.toLowerCase())); };
 
   // hiring news from Sulyap's own stories (job fairs, mass hiring, overseas openings, exams)
-  const HIRING = /\b(hiring|job fairs?|job openings?|jobs? for|new jobs|vacanc\w*|employment|unemployment|jobless|labor force|OFWs?|overseas Filipino workers|DOLE|TESDA|civil service exam|minimum wage|wage hike)\b/i;
+  const HIRING = /\b(hiring|job fairs?|job openings?|jobs? for|new jobs|vacanc\w*|recruitment drive|teaching (?:posts?|positions?|items?)|plantilla|open(?:s|ed)? \d[\d,]* (?:posts?|positions?|slots?)|employment|unemployment|jobless|labor force|OFWs?|overseas Filipino workers|DOLE|TESDA|civil service exam|minimum wage|wage hike)\b/i;
   const NOT_HIRING = /\b(arrest\w*|dismiss\w*|kill\w*|scam|illegal recruit\w*|trafficking|charged)\b/i;
   const hiringNews = () => (window.SULYAP_LIVE?.stories || []).filter((s) => HIRING.test(s.title) && !NOT_HIRING.test(s.title)).sort((a, b) => a.mins - b.mins).slice(0, 5);
 

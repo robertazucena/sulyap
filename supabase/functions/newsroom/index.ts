@@ -179,7 +179,7 @@ Next, check the list ALREADY ON SULYAP. If a story there covers the same specifi
 - notes: tell the editor about anything conflicting, uncertain or missing.
 - impact: rate how much the story matters to a broad Philippine audience, and how likely they are to read and share it:
   5 major: national decisions and laws that touch daily life, big disasters, typhoons and quakes, prices of fuel, rice and power, a major crime or scandal with national reach, championship results and Filipino athletes winning abroad, very big celebrity news.
-  4 strong: notable government, business or court news with clear effect on people, playoff and finals games in the PBA, UAAP, NCAA and PVL, national-team games, notable NBA news (not a routine regular-season game), widely followed showbiz news.
+  4 strong: notable government, business or court news with clear effect on people, playoff and finals games in the PBA, UAAP, NCAA and PVL, national-team games, notable NBA news (not a routine regular-season game), widely followed showbiz news, large hiring drives readers can apply to now (government vacancies such as teacher or police hiring, big job fairs, new overseas job openings), with where to apply if the items say it.
   3 ordinary: routine government announcements, regular-season games, company results that touch few people, follow-ups that add little.
   2 or 1 minor: press releases, small local events, promotions, listicles, events, rumours.
   Sulyap publishes quality news only (the owner's rule), so rate these 3 or lower, however many outlets ran them:
