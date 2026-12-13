@@ -63,6 +63,8 @@
   const PERKS = "Save stories and keep your theme on every device, add reader notes, and vote when polls open.";
 
   const views = {
+    // any page can show its own content in this popup: SULYAP_MEMBER.open("page", html), html carries the h2#mdlg-h
+    page: () => note,
     signin: () => `<h2 id="mdlg-h">Sign in to Sulyap</h2><p class="m-sub">${PERKS}</p>${!withForm() ? `${choose()}
       <p class="m-alt"><span>New here? <button type="button" data-m="signup">Create an account</button></span></p>` : `
       <form class="m-form" data-f="signin" novalidate>
@@ -125,7 +127,7 @@
     mode = m; if (msg !== undefined) note = msg;
     dlg.innerHTML = `<button class="m-x" type="button" aria-label="Close" data-close>×</button><div class="m-body">${views[m]()}</div>`;
     if (!dlg.open) dlg.showModal();
-    const f = $("input", dlg) || $(".m-sso, .m-cta", dlg); f && setTimeout(() => f.focus(), 30);
+    const f = $("input", dlg) || $(".m-sso, .m-cta", dlg) || (mode === "page" && $(".m-x", dlg)); f && setTimeout(() => f.focus(), 30);
   }
   const fail = (form, text) => { const e = $(".m-err", form); e.textContent = text; e.hidden = false; };
   const busy = (form, on) => { const b = $("button[type=submit]", form); if (b) { b.disabled = on; b.classList.toggle("is-busy", on); } };

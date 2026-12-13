@@ -120,13 +120,33 @@
   const nav = document.getElementById("nav"), name = document.getElementById("secName");
   if (!header || !btn || !pop || !nav) return;
   const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  // each section has its colour (the --t-* story-tag colours; Top stories, Poll and Jobs get their own) and an icon
+  const ic = (d) => `<i class="sec-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></i>`;
+  const SEC = {
+    "": ["var(--mango)", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
+    nation: ["var(--t-nation)", '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>'],
+    regions: ["var(--t-regions)", '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
+    business: ["var(--t-business)", '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
+    weather: ["var(--t-weather)", '<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>'],
+    sports: ["var(--t-sports)", '<circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 1.5 12 1.5 17 0M3.5 14.5c5-1.5 12-1.5 17 0M12 3c-3 5-3 13 0 18"/>'],
+    ent: ["var(--t-ent)", '<rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M3 7l3-4h0M8.5 7l3-4M14 7l3-4M19.5 7l1.5-2"/>'],
+    poll: ["#0e7490", '<path d="M4 13h16v8H4z"/><path d="M8 13V5h8v8"/><path d="m10 9 1.5 1.5L14 8"/>'],
+    jobs: ["#7c4a1e", '<rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>'],
+  };
+  const look = (k) => SEC[k] || SEC[""];
+  const badge = document.createElement("i"); badge.className = "sec-ic"; btn.prepend(badge);
   // the links and the current section come from the main nav (script.js builds it on every page change)
   const sync = () => {
     const links = [...nav.querySelectorAll(":scope > a")];
-    pop.innerHTML = links.map((a) => `<a href="${a.getAttribute("href")}"${a.getAttribute("aria-current") === "page" ? ' aria-current="page"' : ""}>${a.textContent}</a>`).join("");
+    pop.innerHTML = links.map((a) => { const [c, d] = look(a.dataset.k);
+      return `<a href="${a.getAttribute("href")}" style="--c:${c}"${a.dataset.k === "" ? ' class="sec-top"' : ""}${a.getAttribute("aria-current") === "page" ? ' aria-current="page"' : ""}>${ic(d)}<span>${a.textContent}</span></a>`; }).join("");
     const cur = links.find((a) => a.getAttribute("aria-current") === "page");
     name.textContent = cur ? cur.textContent : "Sections";
+    const [c, d] = look(cur ? cur.dataset.k : "");
+    btn.style.setProperty("--c", c); btn.classList.toggle("sec-top", !cur || cur.dataset.k === "");
+    badge.innerHTML = $svg(d);
   };
+  const $svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   // how far the header moves up when tucked: down to the top of the sections row
   // (phones: the Sections button row; wider screens: the categories row under the logo)
   const measure = () => { const row = btn.offsetParent ? btn : nav, gap = btn.offsetParent ? 8 : 12;

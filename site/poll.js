@@ -192,6 +192,8 @@
   }
 
   // ---------- full ballot at #/poll ----------
+  // phones: the About card is hidden; this button, beside the main action, shows the same card in the site popup
+  const ABOUT_BTN = `<button type="button" class="act vt-ab-btn" data-about aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About this poll</button>`;
   window.pollPage = () => `<div class="wrap"><section class="vt-page" id="pollpg" aria-busy="true"><p class="vt-empty">Loading the ballot…</p></section></div>`;
   function paintPage() {
     const el = $("#pollpg"); if (!el) return;
@@ -204,7 +206,7 @@
     const done = P.positions.filter((p) => saved(p.id).size).length;
     const mine = M.member && (P.consent || Object.keys(P.mine).length);
     const action = !M.member
-      ? `<p class="vt-join"><button type="button" class="act solid" data-join>Sign in or join to vote</button><span>Free. Only members can vote, one ballot each.</span></p>`
+      ? `<p class="vt-join"><button type="button" class="act solid" data-join>Sign in or join to vote</button>${ABOUT_BTN}<span>Free. Only members can vote, one ballot each.</span></p>`
       : !open ? ""
       : `<div class="vt-ballot"><p class="vt-progress"><b>Your ballot</b> <span>${done === P.positions.length ? "All races saved. You can change your picks until the poll closes." : done ? `${done} of ${P.positions.length} races saved. Pick a race to finish your ballot.` : "You haven’t voted yet. Pick a race to start."}</span></p>
           <ul class="vt-bl">${P.positions.map((p) => { const ids = saved(p.id), cs = [...ids].map((id) => P.cands.find((c) => c.id === id)).filter(Boolean), nm = cs.map((c) => c.name);
@@ -217,9 +219,9 @@
           <p class="vt-status">${open ? `<span class="vt-live">Voting open</span>` : `<span class="vt-live off">Voting closed</span>`}<span>Unofficial reader poll</span></p>
           <h1>2028 reader poll</h1>
           <p class="vt-lede">Who would you vote for in May 2028? Choose one President, one Vice President and up to 12 Senators.</p>
-          ${action}
+          ${action}${M.member ? `<p class="vt-join vt-ab-row">${ABOUT_BTN}</p>` : ""}
         </div>
-        <aside class="vt-about" aria-labelledby="vt-about-h">
+        <aside class="vt-about" id="vt-about" aria-labelledby="vt-about-h">
           <div class="vt-ab-h"><i class="vt-ab-ic">${ICON.ballot}</i><div><h2 id="vt-about-h">About this poll</h2><p>What to know before you vote</p></div></div>
           <ul>
             <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></i><span><b>Members only</b>One ballot each, free to join.</span></li>
@@ -270,6 +272,16 @@
     await refresh();
     window.toast?.("Your votes were removed");
   }
+  // race tabs: land the race's heading just under the sticky tabs, so the end of the race above
+  // (its "Select a candidate" bar) never shows. The site header slides while we scroll, so check again when it stops.
+  function jumpTo(id) {
+    const r = $(`#race-${id}`); if (!r) return;
+    const gap = () => { const tabs = $(".vt-jump"); return r.getBoundingClientRect().top - (tabs ? tabs.getBoundingClientRect().height + (parseFloat(getComputedStyle($("#pollpg")).getPropertyValue("--vt-top")) || 0) : 0) - 12; };
+    const fix = () => { const d = gap(); if (Math.abs(d) > 3) scrollBy({ top: d, behavior: "auto" }); };
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollBy({ top: gap(), behavior: smooth ? "smooth" : "auto" });
+    if (smooth && "onscrollend" in window) addEventListener("scrollend", () => setTimeout(fix, 260), { once: true }); else setTimeout(fix, smooth ? 700 : 260);
+  }
   // ---------- events ----------
   document.addEventListener("click", (e) => {
     const ph = e.target.closest("[data-ph]");
@@ -278,10 +290,12 @@
     if (tab) { heroRace = tab.dataset.raceTab; paintHero(); $(`#pollhero [data-race-tab=${heroRace}]`)?.focus(); return; }
     const f = e.target.closest("[data-f]");
     if (f) { filt.mine = f.dataset.f === "mine"; const form = f.closest(".vt-form"); $$("[data-f]", form).forEach((b) => b.setAttribute("aria-pressed", String(b === f))); applyFilter(form); return; }
+    const ab = e.target.closest("[data-about]");
+    if (ab) { const card = $("#vt-about"); if (card && M) M.open("page", `<div class="vt-about vt-ab-pop">${card.innerHTML.replace('id="vt-about-h"', 'id="mdlg-h"')}</div>`); return; }
     const fg = e.target.closest("[data-forget]");
     if (fg) { forget(fg); return; }
     const j = e.target.closest("[data-jump]");
-    if (j) { e.preventDefault(); $(`#race-${j.dataset.jump}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
+    if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
   });
   // single-choice races: tapping (or pressing Space on) the chosen candidate again clears the choice
   const clearRadio = (i) => { i.checked = false; i.dataset.was = ""; i.dispatchEvent(new Event("change", { bubbles: true })); };
