@@ -30,6 +30,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /nav.js
   Cache-Control: public, max-age=31536000, immutable
+/ph-map.js
+  Cache-Control: public, max-age=31536000, immutable
 /photos-commons.js
   Cache-Control: public, max-age=31536000, immutable
 /photos-sports.js
@@ -37,6 +39,10 @@
 /photos-subjects.js
   Cache-Control: public, max-age=31536000, immutable
 /photos.js
+  Cache-Control: public, max-age=31536000, immutable
+/places.js
+  Cache-Control: public, max-age=31536000, immutable
+/placemap.js
   Cache-Control: public, max-age=31536000, immutable
 /poll-photos.js
   Cache-Control: public, max-age=31536000, immutable

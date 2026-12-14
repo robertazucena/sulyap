@@ -60,6 +60,7 @@ textarea,input{caret-color:var(--ink)}
 .bar .sp{flex:1}
 .back{font-weight:600;font-size:13.5px;text-decoration:none;padding:8px 14px;border-radius:var(--r-ctl,6px);background:var(--field);white-space:nowrap}
 .back:hover{background:var(--rule)}
+.back svg,.bar .brk{display:none}
 .run{font-size:13px;color:var(--muted);white-space:nowrap}
 .run b{color:var(--ink);font-weight:600}
 .me{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--rule)}
@@ -205,8 +206,25 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
   .queue{grid-row:1 / span 2}
 }
 @media (max-width:760px){
-  .bar{gap:10px;padding:0 12px;overflow-x:auto}
-  .run,.brand span{display:none}
+  /* phone header: logo, switch and a home button; then one toolbar; then the tabs, which scroll sideways */
+  .bar{column-gap:8px;padding:0 12px}
+  .bar>.brand{height:54px}
+  .brand b{font-size:20px}
+  .switch a{padding:7px 11px;font-size:13px}
+  .back{display:grid;place-items:center;width:36px;height:36px;padding:0;color:var(--ink)}
+  .back svg{display:block}
+  .back span{display:none}
+  .bar .brk{display:block;order:4;flex:0 0 calc(100% + 24px);margin:0 -12px;border-top:1px solid var(--rule)}
+  .bar>#draftNow{order:5;height:34px;padding:0 14px;margin:9px 0;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .bar>.run{order:6;display:block;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .bar>.me{order:7;margin-left:auto;height:34px;padding-left:0;border-left:0;gap:8px}
+  .me .avatar{width:28px;height:28px;font-size:11px}
+  .me .link{text-decoration:none;font-weight:600;padding:7px 10px;border-radius:var(--r-ctl,6px);background:var(--field);color:var(--ink)}
+  .bar>.tabs{flex-basis:calc(100% + 24px);margin:0 -12px;padding:0 14px 0 4px;height:44px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+  .bar>.tabs::-webkit-scrollbar{display:none}
+  .tab{padding:0 10px;scroll-snap-align:start;font-size:14px}
+  .tab:last-child{margin-right:28px}
   .desk,.desk.inbox{display:block;height:auto}
   .queue{border-right:0;border-bottom:1px solid var(--rule);max-height:42vh}
   .sheet{padding:24px 18px 120px}
@@ -290,7 +308,8 @@ header.top{view-transition-name:site-header}
   <div class="sp"></div>
   <span class="run hidden" id="run"></span>
   <button class="btn hidden" id="draftNow" title="Collect the feeds and draft new stories now">Draft now</button>
-  <a class="back" href="/">Back to the site</a>
+  <a class="back" href="/" title="Back to the site"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg><span>Back to the site</span></a>
+  <span class="brk" aria-hidden="true"></span>
   <div class="me hidden" id="me"><span class="avatar" id="avatar" aria-hidden="true"></span><button class="link" id="signOut">Sign out</button></div>
 </header>
 
@@ -328,10 +347,10 @@ header.top{view-transition-name:site-header}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- the site's photo library: shows the editor the generic photo a story without its own image gets -->
-<script src="photos.js?v=20261213z"></script>
-<script src="photos-commons.js?v=20261213z"></script>
-<script src="photos-sports.js?v=20261213z"></script>
-<script src="photos-subjects.js?v=20261213z"></script>
+<script src="photos.js?v=20261214z"></script>
+<script src="photos-commons.js?v=20261214z"></script>
+<script src="photos-sports.js?v=20261214z"></script>
+<script src="photos-subjects.js?v=20261214z"></script>
 <script>
 const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
 const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser

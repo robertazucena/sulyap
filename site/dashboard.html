@@ -30,6 +30,16 @@ a{color:inherit}
 .top .sp{flex:1}
 .back{font-weight:600;font-size:14px;text-decoration:none;padding:8px 14px;border-radius:var(--r-ctl,6px);background:var(--field)}
 .back:hover{background:var(--line)}
+.back svg{display:none}
+@media (max-width:760px){
+  /* phone header: logo, switch and a home button on one line */
+  .top{gap:8px;padding:9px 12px}
+  .logo b{font-size:20px}
+  .switch a{padding:7px 11px;font-size:13px}
+  .back{display:grid;place-items:center;width:36px;height:36px;padding:0}
+  .back svg{display:block}
+  .back span{display:none}
+}
 main{max-width:1120px;margin:0 auto;padding:32px 20px 80px}
 h1{font:700 clamp(30px,4vw,42px)/1.05 var(--display);font-stretch:85%;letter-spacing:-.5px;margin:0}
 .lede{color:var(--muted);margin:8px 0 0}
@@ -109,7 +119,7 @@ header.top{view-transition-name:site-header}
   <a class="logo" href="/" aria-label="Sulyap home"><b>SULYAP</b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></a>
   <nav class="switch" aria-label="Owner tools"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/review" id="deskLink">Editor desk</a></nav>
   <span class="sp"></span>
-  <a class="back" href="/">Back to the site</a>
+  <a class="back" href="/" title="Back to the site"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg><span>Back to the site</span></a>
 </header>
 <main id="main"><div class="pl-wait" role="status"><span class="vh">Loading the dashboard</span><div class="pl-paper" aria-hidden="true">
     <div class="pl-page pl-left"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>

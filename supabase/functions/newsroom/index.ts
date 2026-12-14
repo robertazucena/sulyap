@@ -34,6 +34,7 @@ const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached
 const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
 const AUTO_TOPICS = new Set<string>([]); // none: an editor approves everything
 const SPORTS_OUTLETS = new Set(["Tiebreaker Times", "Daily Tribune"]); // feeds that carry only sports
+const ENT_OUTLETS = new Set(["PEP.ph"]); // outlets that carry only entertainment
 const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"] as const;
 const SCENES = [
   "bank", "city", "civic", "clinic", "coast", "court", "farm", "film", "fintech",
@@ -71,6 +72,7 @@ function tag(xml: string, name: string): string {
 type FeedItem = { url: string; title: string; summary: string; published_at: string | null };
 
 function parseFeed(xml: string): FeedItem[] {
+  if (/<urlset[\s>]/i.test(xml) && /<news:news[\s>]/i.test(xml)) return parseNewsSitemap(xml);
   const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) ?? [];
   const out: FeedItem[] = [];
   for (const b of blocks) {
@@ -87,6 +89,18 @@ function parseFeed(xml: string): FeedItem[] {
     const soon = Date.now() + 5 * 60_000;
     if (t > soon) t = t - 8 * 3600_000 <= soon ? t - 8 * 3600_000 : Date.now();
     out.push({ url, title: title.slice(0, 300), summary, published_at: isNaN(t) ? null : new Date(t).toISOString() });
+  }
+  return out;
+}
+
+// A Google News sitemap, for outlets with no RSS feed (PEP.ph): link, headline and publish time, no summary.
+function parseNewsSitemap(xml: string): FeedItem[] {
+  const out: FeedItem[] = [];
+  for (const b of xml.match(/<url[\s>][\s\S]*?<\/url>/gi) ?? []) {
+    const url = clean(tag(b, "loc")), title = clean(tag(b, "news:title"));
+    if (!title || !/^https?:\/\//.test(url)) continue;
+    const t = Date.parse(clean(tag(b, "news:publication_date")));
+    out.push({ url, title: title.slice(0, 300), summary: "", published_at: isNaN(t) ? null : new Date(Math.min(t, Date.now())).toISOString() });
   }
   return out;
 }
@@ -115,7 +129,7 @@ async function collect() {
         .flatMap((r) => (r.status === "fulfilled" ? r.value : []));
       const seen = new Set<string>();
       const items = [...main, ...extra].filter((i) => !seen.has(i.url) && seen.add(i.url));
-      const rows = items.map((i) => ({ ...i, section: SPORTS_OUTLETS.has(s.name) ? "sports" : i.section, source_id: s.id }));
+      const rows = items.map((i) => ({ ...i, section: SPORTS_OUTLETS.has(s.name) ? "sports" : ENT_OUTLETS.has(s.name) ? "ent" : i.section, source_id: s.id }));
       const { error: upErr, count } = await db
         .from("articles")
         .upsert(rows, { onConflict: "url", ignoreDuplicates: true, count: "exact" });
