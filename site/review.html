@@ -118,8 +118,10 @@ textarea,input{caret-color:var(--ink)}
 .qempty b{display:block;font:500 19px/1.3 var(--serif);color:var(--ink);margin-bottom:6px}
 
 /* ---------- story editor ---------- */
-.page{overflow:auto;background:var(--white);position:relative}
-.sheet{max-width:720px;margin:0 auto;padding:34px 48px 140px}
+.page{overflow:auto;background:var(--white);position:relative;display:flex;flex-direction:column}
+.page>.blank{flex:1}
+.tolist{display:none}
+.sheet{flex:1 0 auto;width:100%;max-width:720px;margin:0 auto;padding:34px 48px 140px}
 .sheet>.meta+.ed.title{margin-top:4px}
 .byline{font-size:13px;color:var(--muted);margin-bottom:18px}
 .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -142,14 +144,37 @@ textarea,input{caret-color:var(--ink)}
 .facts-box h4{margin:0 0 4px;font:600 15px var(--sans)}
 .hint{font-size:12.5px;color:var(--faint);margin:2px 0 0}
 
-/* sticky action bar */
-.actions{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 48px;background:rgba(255,253,248,.94);backdrop-filter:blur(6px);border-top:1px solid var(--rule)}
-.actions .sp{flex:1}
-.checked{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
-.checked.all{color:var(--green);font-weight:600}
+/* publish panel: where the item stands on the left, what you can do on the right, the main action last.
+   It sizes to its own width, so the same panel works in the desktop column, on tablets and on phones */
+.actions{position:sticky;bottom:0;z-index:2;container-type:inline-size;background:var(--card);border-top:1px solid var(--rule-2);box-shadow:0 -14px 28px -20px rgba(0,0,0,.28)}
+.panel{display:flex;align-items:center;gap:20px;max-width:720px;margin:0 auto;padding:16px 48px}
+.ready{flex:1;min-width:0;display:grid;gap:3px;text-align:left;border:0;background:none;padding:0;color:var(--ink)}
+.ready b{font-weight:600;font-size:15px;line-height:1.3}
+.ready b,.state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state{font-size:13px;line-height:1.35;color:var(--muted)}
+.ready.done b{color:var(--green)}
+button.ready:hover b{text-decoration:underline;text-underline-offset:3px}
+.segs{display:flex;gap:4px;max-width:150px;margin-bottom:5px}
+.segs i{flex:1;height:5px;border-radius:var(--r-ctl,6px);background:var(--rule-2);transition:background-color .3s var(--ease)}
+.segs i.on{background:var(--green)}
+.acts{display:flex;align-items:center;gap:8px}
+.acts .btn{min-height:46px;justify-content:center;font-size:14.5px}
+.acts .main{min-width:132px;padding:0 22px;font-size:16px;font-weight:700}
+.acts .red{min-width:164px}
+.acts .red kbd{margin-left:2px;border:0;padding:3px 6px;background:rgba(255,255,255,.2);color:#fff}
+.slip.nudge{border-color:var(--ink);box-shadow:0 0 0 2px var(--mango)}
+.qhead .keys{margin-top:8px}
+@container (max-width:700px){.panel{padding:14px 24px;gap:14px}.acts .red kbd{display:none}.acts .red{min-width:136px}}
+@container (max-width:540px){
+  .panel{flex-direction:column;align-items:stretch;gap:12px;padding:12px 16px 14px}
+  .ready{flex:none;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:12px}
+  .segs{grid-column:1/-1;max-width:none;margin-bottom:4px}
+  .ready .state{text-align:right}
+  .acts .btn{min-height:50px;padding:0 16px}
+  .acts .main{flex:1}
+}
 .keys{font-size:12px;color:var(--faint)}
 kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:var(--r-ctl,6px);padding:0 4px;background:var(--card);color:var(--ink-2)}
-.state{font-size:13px;color:var(--muted)}
 
 /* ---------- sources rail ---------- */
 .rail h2{margin:0 0 4px;font:500 19px/1.2 var(--serif)}
@@ -198,12 +223,21 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:none;color:#f2c94c;font-weight:700;padding:0}
 
+body:has(.actions) .toast{bottom:100px}
+
 @media (max-width:1180px){
-  .desk{grid-template-columns:300px minmax(0,1fr)}
+  .desk,.desk.inbox{grid-template-columns:300px minmax(0,1fr)}
   .rail{grid-column:2;border-left:0;border-top:1px solid var(--rule)}
-  .desk{grid-template-rows:1fr auto;overflow:auto}
-  .page{grid-row:1}
-  .queue{grid-row:1 / span 2}
+  /* story and sources scroll together; the panel stays at the bottom of the screen over both */
+  .desk{grid-template-rows:auto 1fr;overflow:auto}
+  .page{grid-row:1;overflow:visible}
+  .queue{grid-row:1 / span 2;position:sticky;top:0;height:calc(100vh - 105px)}
+  .sheet{padding-bottom:40px}
+  .inbox .sheet,.rail{padding-bottom:160px}
+  .blank{min-height:50vh}
+  .actions{position:fixed;left:300px;right:0}
+  .qhead .keys{display:none}
+  body:has(.actions) .toast{bottom:150px;width:max-content;max-width:calc(100vw - 32px)}
 }
 @media (max-width:760px){
   /* phone header: logo, switch and a home button; then one toolbar; then the tabs, which scroll sideways */
@@ -225,11 +259,22 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
   .bar>.tabs::-webkit-scrollbar{display:none}
   .tab{padding:0 10px;scroll-snap-align:start;font-size:14px}
   .tab:last-child{margin-right:28px}
-  .desk,.desk.inbox{display:block;height:auto}
-  .queue{border-right:0;border-bottom:1px solid var(--rule);max-height:42vh}
-  .sheet{padding:24px 18px 120px}
-  .actions{padding:12px 18px;flex-wrap:wrap}
-  .keys{display:none}
+  /* the open item comes first, then its sources, then the list of the others */
+  .desk,.desk.inbox{display:flex;flex-direction:column;height:auto;overflow:visible}
+  .page{order:1}
+  .rail{order:2;padding-bottom:28px}
+  .queue{order:3}
+  .desk.stats .queue{order:0}
+  .tolist{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-12px 0 14px;padding:0;border:0;border-bottom:1px solid var(--rule);background:none;font-size:13.5px;color:var(--muted)}
+  .tolist b{color:var(--ink);font-weight:600}
+  .tolist span{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-weight:600}
+  .tolist svg{width:14px;height:14px}
+  .queue{position:static;height:auto;overflow:visible;border-right:0;border-top:1px solid var(--rule);padding-bottom:130px}
+  .desk.stats .queue{border-top:0;padding-bottom:0}
+  .qhead{position:static}
+  .inbox .sheet{padding-bottom:32px}
+  .sheet{padding:24px 18px 32px}
+  .actions{left:0}
   .ed.title{font-size:27px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -336,7 +381,7 @@ header.top{view-transition-name:site-header}
 
 <div class="desk hidden" id="desk">
   <aside class="queue" aria-label="Stories">
-    <div class="qhead"><h2 id="qtitle">To review</h2><p id="qsub"></p></div>
+    <div class="qhead"><h2 id="qtitle">To review</h2><p id="qsub"></p><p class="keys" id="qkeys"><kbd>J</kbd> <kbd>K</kbd> next and previous story</p></div>
     <ul class="qlist" id="list"></ul>
   </aside>
   <main class="page" id="page"></main>
@@ -456,7 +501,9 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = async () => {
 
 async function load(selectId) {
   $("#desk").classList.toggle("inbox", status === "inbox" || status === "notes" || status === "jobs" || status === "stats");
+  $("#desk").classList.toggle("stats", status === "stats");
   $("#qtitle").textContent = LISTS[status][0]; $("#qsub").textContent = LISTS[status][1];
+  $("#qkeys").classList.toggle("hidden", $("#desk").classList.contains("inbox"));
   if (status === "inbox") return loadInbox(selectId);
   if (status === "notes") return loadNotes(selectId);
   if (status === "jobs") return loadJobPosts(selectId);
@@ -497,11 +544,11 @@ function blank() {
 
 $("#list").addEventListener("click", async (e) => {
   const b = e.target.closest(".q"); if (!b) return;
-  if (b.dataset.mid) return openMsg(+b.dataset.mid);
-  if (b.dataset.nid) return openNote(+b.dataset.nid);
-  if (b.dataset.jid) return openJobPost(+b.dataset.jid);
+  if (b.dataset.mid) return openMsg(+b.dataset.mid), toTop();
+  if (b.dataset.nid) return openNote(+b.dataset.nid), toTop();
+  if (b.dataset.jid) return openJobPost(+b.dataset.jid), toTop();
   if (dirty) await save(true);
-  open(+b.dataset.id);
+  await open(+b.dataset.id); toTop();
 });
 
 /* ---------------- story editor ---------------- */
@@ -517,7 +564,9 @@ async function open(id) {
   const sel = (name, list, v) => `<select id="f-${name}" aria-label="${name}">${Object.entries(list).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
   const byline = s.status === "published" ? `Published ${ago(s.published_at)}` : s.status === "rejected" ? `Rejected ${ago(s.reviewed_at)}` : `Drafted by ${s.drafted_by === "claude" ? "Claude" : "an editor"} ${ago(s.created_at)}, from ${arts.length} reports`;
 
+  const at = items.findIndex((x) => x.id === s.id) + 1;
   $("#page").innerHTML = `<div class="sheet">
+    ${items.length > 1 && at ? `<button class="tolist" id="toList"><span style="font-weight:400;color:var(--muted)">Story <b>${at} of ${items.length}</b></span><span>See the list ${ICON.down}</span></button>` : ""}
     <div class="meta">
       <label class="pick"><small>Section</small>${sel("topic", TOPICS, s.topic)}${ICON.down}</label>
       <label class="pick"><small>Region</small>${sel("region", Object.fromEntries(REGIONS.map((r) => [r, r])), s.region)}${ICON.down}</label>
@@ -545,7 +594,7 @@ async function open(id) {
     ${(s.draft_notes || "").match(IMPACT) ? `<p class="sub" style="margin-top:18px">${esc(s.draft_notes.match(IMPACT)[0].trim())}</p>` : ""}
     ${notesOnly(s.draft_notes) ? `<div class="notes"><h3>${ICON.flag}Claude flagged these</h3><p>${esc(notesOnly(s.draft_notes))}</p></div>` : ""}`;
 
-  $("#page").scrollTop = 0; $("#rail").scrollTop = 0;
+  $("#page").scrollTop = 0; $("#rail").scrollTop = 0; $("#desk").scrollTop = 0;
   document.querySelectorAll(".ed").forEach((t) => { grow(t); t.addEventListener("input", () => { grow(t); touched(); }); });
   document.querySelectorAll(".pick select,.pick input").forEach((el) => el.addEventListener("input", touched));
   $("#f-title").addEventListener("input", limit); limit(); checked();
@@ -634,15 +683,22 @@ async function setImage(change, msg, undo) {
   Object.assign(current, change); imageCard(current); toast(msg, undo);
 }
 
+// every list's bottom panel: status on the left, buttons on the right
+const panel = (left, buttons) => `<div class="panel">${left}<div class="acts">${buttons}</div></div>`;
+const standing = (title, line, done) => `<div class="ready${done ? " done" : ""}"><b>${title}</b><span class="state" id="state">${line}</span></div>`;
 function actionsFor(s) {
-  const keys = '<span class="keys"><kbd>J</kbd> <kbd>K</kbd> move &nbsp; <kbd>⌘S</kbd> save &nbsp; <kbd>⌘↵</kbd> publish</span>';
-  if (s.status === "review") return `<button class="btn red" id="publish">Publish</button><span class="checked" id="checked"></span><span class="sp"></span>${keys}<span class="state" id="state"></span><button class="btn" id="save">Save</button><button class="btn quiet" id="reject">Reject</button>`;
-  if (s.status === "published") return `<button class="btn" id="save">Save changes</button><span class="state" id="state"></span><span class="sp"></span><button class="btn quiet" id="unpublish">Take down</button>`;
-  return `<button class="btn" id="restore">Move back to review</button><span class="state" id="state"></span><span class="sp"></span>`;
+  if (s.status === "review") return panel(
+    `<button class="ready" id="ready" title="Go to the sources"><span class="segs" aria-hidden="true">${s.articles.map(() => "<i></i>").join("")}</span><b id="checked"></b><span class="state" id="state"></span></button>`,
+    `<button class="btn quiet" id="reject">Reject</button><button class="btn" id="save" title="Save (⌘S)">Save</button><button class="btn red main" id="publish">Publish <kbd aria-hidden="true">⌘↵</kbd></button>`);
+  if (s.status === "published") return panel(standing("Live on Sulyap", `Published ${ago(s.published_at)}`, true),
+    `<button class="btn quiet" id="unpublish">Take down</button><button class="btn dark main" id="save" title="Save (⌘S)">Save changes</button>`);
+  return panel(standing("Not on the site", `Rejected ${ago(s.reviewed_at)}`), `<button class="btn dark main" id="restore">Move back to review</button>`);
 }
 function wireActions(s) {
   const on = (id, fn) => $(id) && ($(id).onclick = fn);
   on("#save", () => save());
+  on("#ready", toSources);
+  on("#toList", () => document.querySelector(".queue").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   on("#publish", () => decide("published"));
   on("#reject", () => decide("rejected"));
   on("#unpublish", () => decide("review", "Taken down. It's back in To review."));
@@ -657,11 +713,19 @@ function limit() {
 }
 function checked() {
   if (!current) return;
-  const total = current.articles.length, n = current.articles.filter((a) => seenSet(current.id).has(a.id)).length;
+  const seen = seenSet(current.id), total = current.articles.length, n = current.articles.filter((a) => seen.has(a.id)).length, all = total > 0 && n === total;
   $("#meter") && ($("#meter").style.width = total ? (100 * n / total) + "%" : "0");
   const c = $("#checked"); if (!c) return;
-  c.classList.toggle("all", n === total && total > 0);
-  c.innerHTML = n === total && total > 0 ? `${ICON.tick.replace("<svg", '<svg width="15" height="15"')} All ${total} sources checked` : `${n} of ${total} sources checked`;
+  $("#ready").classList.toggle("done", all);
+  document.querySelectorAll(".segs i").forEach((el, i) => el.classList.toggle("on", i < n));
+  c.textContent = !total ? "No sources attached" : all ? (total === 1 ? "Source checked" : `All ${total} sources checked`) : `${n} of ${total} sources checked`;
+  if (!dirty) $("#state").textContent = notesOnly(current.draft_notes) ? "Claude flagged a detail" : all ? "Ready to publish" : "Open each report first";
+}
+// the panel's status line leads to what is left to check: the next unopened report, else Claude's flag
+function toSources() {
+  const el = document.querySelector(".slip:not(.seen)") || document.querySelector("#rail .notes") || document.querySelector(".slip"); if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (el.classList.contains("slip")) { el.focus({ preventScroll: true }); el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 1600); }
 }
 $("#rail").addEventListener("click", (e) => {
   const a = e.target.closest(".slip"); if (!a || !current) return;
@@ -704,9 +768,11 @@ async function decide(to, msg) {
   if (to === "published" && current.held_at) Object.assign(extra, { held_at: null, hold_note: null }); // publishing settles a hold
   if (to === "review" && from === "published") extra.published_at = null;
   document.querySelectorAll(".actions .btn").forEach((b) => (b.disabled = true));
+  const pub = to === "published" && $("#publish"), label = pub && pub.innerHTML;
+  if (pub) pub.innerHTML = '<span class="spin" aria-hidden="true"></span> Publishing';
   const { error } = await sb.from("stories").update({ ...f, status: to, ...extra }).eq("id", id);
   document.querySelectorAll(".actions .btn").forEach((b) => (b.disabled = false));
-  if (error) return toast("Couldn't update the story: " + error.message);
+  if (error) { if (pub) pub.innerHTML = label; return toast("Couldn't update the story: " + error.message); }
   dirty = false;
   const li = document.querySelector(`.q[data-id="${id}"]`);
   const idx = items.findIndex((s) => s.id === id), next = items[idx + 1]?.id ?? items[idx - 1]?.id;
@@ -720,7 +786,7 @@ async function decide(to, msg) {
   await counts(); await load(next); toTop();
 }
 
-/* phones: after a decision, slide back up to the next item */
+/* phones: the list is below the story, so after a pick or a decision slide back up to the open item */
 function toTop() {
   if (!matchMedia("(max-width: 760px)").matches) return;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -765,10 +831,10 @@ function openNote(id) {
     <p class="byline"><span class="tag${n.status === "pending" ? " open" : ""}">${NOTE_STATE[n.status]}</span> From <b>${esc(n.name)}</b>, ${ago(n.created_at)}.</p>
     <p class="hint" style="font-size:14px">Approve notes that add context, a correction or a fair question. Reject insults, spam and claims with no basis.</p>
   </div>
-  <div class="actions">
-    ${n.status !== "approved" ? '<button class="btn dark" id="nApprove">Approve</button>' : ""}
+  <div class="actions">${panel(standing(NOTE_STATE[n.status], `From ${esc(n.name)}`, n.status === "approved"),
+    `<button class="btn quiet" id="nBlock">Block</button>
     ${n.status !== "rejected" ? `<button class="btn" id="nReject">${n.status === "approved" ? "Take down" : "Reject"}</button>` : ""}
-    <span class="sp"></span><button class="btn quiet" id="nBlock">Block this member</button></div>`;
+    ${n.status !== "approved" ? '<button class="btn dark main" id="nApprove">Approve</button>' : ""}`)}</div>`;
   const decideNote = async (to, msg) => {
     const { data: { user } } = await sb.auth.getUser();
     const { error } = await sb.from("reader_notes").update({ status: to, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", n.id);
@@ -779,7 +845,7 @@ function openNote(id) {
   $("#nReject") && ($("#nReject").onclick = () => decideNote("rejected", n.status === "approved" ? "Taken down." : "Rejected."));
   let armed = false;
   $("#nBlock").onclick = async (e) => {
-    if (!armed) { armed = true; e.target.textContent = "Click again to block"; return; }
+    if (!armed) { armed = true; e.target.textContent = "Confirm block"; return; }
     const { error } = await sb.from("members").update({ banned: true }).eq("user_id", n.user_id);
     if (error) return toast("Couldn't block the member.");
     await sb.from("reader_notes").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("user_id", n.user_id).eq("status", "pending");
@@ -827,10 +893,9 @@ function openJobPost(id) {
     <p class="byline"><span class="tag${p.status === "pending" ? " open" : ""}">${JOB_STATE[p.status]}</span> Sent ${ago(p.created_at)}.</p>
     <p class="hint" style="font-size:14px">Open the apply link before approving. Approve real openings from a real employer. Reject posts that ask applicants for money, hide who is hiring, or link somewhere unrelated.</p>
   </div>
-  <div class="actions">
-    ${p.status !== "approved" ? '<button class="btn dark" id="jApprove">Approve</button>' : ""}
-    ${p.status !== "rejected" ? `<button class="btn" id="jReject">${p.status === "approved" ? "Take down" : "Reject"}</button>` : ""}
-    <span class="sp"></span></div>`;
+  <div class="actions">${panel(standing(JOB_STATE[p.status], esc(p.company), p.status === "approved"),
+    `${p.status !== "rejected" ? `<button class="btn" id="jReject">${p.status === "approved" ? "Take down" : "Reject"}</button>` : ""}
+    ${p.status !== "approved" ? '<button class="btn dark main" id="jApprove">Approve</button>' : ""}`)}</div>`;
   const decideJob = async (to, msg) => {
     const { data: { user } } = await sb.auth.getUser();
     const { error } = await sb.from("job_posts").update({ status: to, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", p.id);
@@ -895,8 +960,8 @@ function openMsg(id) {
     <p class="byline"><span class="tag${m.handled ? "" : " open"}">${m.handled ? "Handled" : "Open"}</span><span class="tag">${KINDS[m.kind] || m.kind}</span> Received ${ago(m.created_at)}.</p>
     <p>${m.email ? `Reply to <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '<span class="hint" style="font-size:14px">No email given, so there is no one to reply to.</span>'}</p>
   </div>
-  <div class="actions"><button class="btn dark" id="handled">${m.handled ? "Reopen" : "Mark as handled"}</button>
-    ${m.story_id ? '<button class="btn" id="toStory">Open the story</button>' : ""}<span class="sp"></span></div>`;
+  <div class="actions">${panel(standing(m.handled ? "Handled" : "Open", KINDS[m.kind] || esc(m.kind), m.handled),
+    `${m.story_id ? '<button class="btn" id="toStory">Open the story</button>' : ""}<button class="btn dark main" id="handled">${m.handled ? "Reopen" : "Mark as handled"}</button>`)}</div>`;
   $("#handled").onclick = async () => {
     const { error } = await sb.from("messages").update({ handled: !m.handled }).eq("id", m.id);
     if (error) return toast("Couldn't update the message.");
