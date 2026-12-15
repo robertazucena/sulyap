@@ -193,6 +193,7 @@ kbd{font:600 11px var(--sans);border:1px solid var(--rule-2);border-bottom-width
 .slip .tick svg{width:12px;height:12px}
 .slip.seen .tick{display:grid}
 .slip.seen{border-color:#b9d3b0}
+.moretgl{display:none}
 .notes{background:var(--amber);border:1px solid var(--amber-line);border-radius:var(--r-ctl,6px);padding:14px 16px;margin:22px 0 0}
 .notes h3{margin:0 0 6px;font:600 14px var(--sans);display:flex;align-items:center;gap:8px}
 .notes p{margin:0;font-size:13.5px;line-height:1.55;color:var(--note-ink)}
@@ -265,6 +266,17 @@ body:has(.actions) .toast{bottom:100px}
   .rail{order:2;padding-bottom:28px}
   .queue{order:3}
   .desk.stats .queue{order:0}
+  /* sources: the first one shows, the rest slide open. clip, not hidden, so jumping to a source never scrolls inside the fold;
+     the 8px of padding leaves room for the green ticks that sit on the card corners */
+  .more{display:grid;grid-template-rows:0fr;margin:-8px -8px 0;visibility:hidden;opacity:0;transition:grid-template-rows .38s var(--ease),opacity .25s ease,visibility 0s .38s}
+  .more>div{min-height:0;overflow:clip;padding:8px 8px 0}
+  .more.on{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .38s var(--ease),opacity .3s ease .06s,visibility 0s}
+  .moretgl{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--rule-2);border-radius:var(--r-ctl,6px);background:var(--card);font-weight:600;font-size:14px;transition:background-color .2s,border-color .2s}
+  .moretgl:active{background:var(--hover)}
+  .moretgl[aria-expanded=true] .dots{display:none}
+  .moretgl .dots i{border-color:var(--card)}
+  .moretgl svg{width:16px;height:16px;margin-left:auto;transition:transform .38s var(--ease)}
+  .moretgl[aria-expanded=true] svg{transform:rotate(180deg)}
   .tolist{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin:-12px 0 14px;padding:0;border:0;border-bottom:1px solid var(--rule);background:none;font-size:13.5px;color:var(--muted)}
   .tolist b{color:var(--ink);font-weight:600}
   .tolist span{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-weight:600}
@@ -392,10 +404,10 @@ header.top{view-transition-name:site-header}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- the site's photo library: shows the editor the generic photo a story without its own image gets -->
-<script src="photos.js?v=20261214z"></script>
-<script src="photos-commons.js?v=20261214z"></script>
-<script src="photos-sports.js?v=20261214z"></script>
-<script src="photos-subjects.js?v=20261214z"></script>
+<script src="photos.js?v=20261215a"></script>
+<script src="photos-commons.js?v=20261215a"></script>
+<script src="photos-sports.js?v=20261215a"></script>
+<script src="photos-subjects.js?v=20261215a"></script>
 <script>
 const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
 const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser
@@ -584,13 +596,16 @@ async function open(id) {
   </div>
   <div class="actions">${actionsFor(s)}</div>`;
 
-  const seen = seenSet(s.id);
-  $("#rail").innerHTML = `<p class="origin">${byline}.</p><h2>Sources</h2><p class="sub">Open each report to check the brief against it.</p>
-    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-    ${arts.map((a) => `<a class="slip${seen.has(a.id) ? " seen" : ""}" data-aid="${a.id}" href="${esc(a.url)}" target="_blank" rel="noopener">
+  const seen = seenSet(s.id), rest = arts.slice(1);
+  const slip = (a) => `<a class="slip${seen.has(a.id) ? " seen" : ""}" data-aid="${a.id}" href="${esc(a.url)}" target="_blank" rel="noopener">
       <span class="tick" aria-hidden="true">${ICON.tick}</span>
       <div class="who"><i style="background:${OUTLET[a.sources?.name] || "#475569"}"></i>${esc(a.sources?.name)}<time>${ago(a.published_at)}</time></div>
-      <div class="hl">${esc(a.title)}</div>${a.summary ? `<div class="sum">${esc(a.summary)}</div>` : ""}</a>`).join("")}
+      <div class="hl">${esc(a.title)}</div>${a.summary ? `<div class="sum">${esc(a.summary)}</div>` : ""}</a>`;
+  $("#rail").innerHTML = `<p class="origin">${byline}.</p><h2>Sources</h2><p class="sub">Open each report to check the brief against it.</p>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    ${arts.slice(0, 1).map(slip).join("")}
+    ${rest.length ? `<div class="more" id="more"><div>${rest.map(slip).join("")}</div></div>
+    <button class="moretgl" id="moreTgl" aria-expanded="false" aria-controls="more"><span class="dots" aria-hidden="true">${rest.slice(0, 4).map((a) => `<i style="background:${OUTLET[a.sources?.name] || "#475569"}">${ini(a.sources?.name || "")}</i>`).join("")}</span><span id="moreLabel">${moreLabel(rest.length)}</span>${ICON.down}</button>` : ""}
     ${(s.draft_notes || "").match(IMPACT) ? `<p class="sub" style="margin-top:18px">${esc(s.draft_notes.match(IMPACT)[0].trim())}</p>` : ""}
     ${notesOnly(s.draft_notes) ? `<div class="notes"><h3>${ICON.flag}Claude flagged these</h3><p>${esc(notesOnly(s.draft_notes))}</p></div>` : ""}`;
 
@@ -721,13 +736,28 @@ function checked() {
   c.textContent = !total ? "No sources attached" : all ? (total === 1 ? "Source checked" : `All ${total} sources checked`) : `${n} of ${total} sources checked`;
   if (!dirty) $("#state").textContent = notesOnly(current.draft_notes) ? "Claude flagged a detail" : all ? "Ready to publish" : "Open each report first";
 }
+/* phones: only the first source shows until the rest are opened (wider screens always show them all) */
+const moreLabel = (n) => `Show ${n} more source${n === 1 ? "" : "s"}`;
+function foldSources(open) {
+  const box = $("#more"), b = $("#moreTgl"); if (!box) return;
+  box.classList.toggle("on", open); b.setAttribute("aria-expanded", String(open));
+  $("#moreLabel").textContent = open ? "Show only the first source" : moreLabel(box.querySelectorAll(".slip").length);
+}
 // the panel's status line leads to what is left to check: the next unopened report, else Claude's flag
 function toSources() {
   const el = document.querySelector(".slip:not(.seen)") || document.querySelector("#rail .notes") || document.querySelector(".slip"); if (!el) return;
+  if (el.closest("#more")) foldSources(true);
   el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   if (el.classList.contains("slip")) { el.focus({ preventScroll: true }); el.classList.add("nudge"); setTimeout(() => el.classList.remove("nudge"), 1600); }
 }
 $("#rail").addEventListener("click", (e) => {
+  if (e.target.closest("#moreTgl")) {
+    const open = !$("#more").classList.contains("on"), first = $("#rail .slip");
+    foldSources(open);
+    // closing pulls the page up: keep the first source in view
+    if (!open && first.getBoundingClientRect().top < 0) first.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    return;
+  }
   const a = e.target.closest(".slip"); if (!a || !current) return;
   const s = seenSet(current.id); s.add(+a.dataset.aid); localStorage.setItem(seenKey(current.id), JSON.stringify([...s]));
   a.classList.add("seen"); checked();

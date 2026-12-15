@@ -1,6 +1,6 @@
 // News maps. On a story: the place in the byline is a button that opens a small map of where it happened
 // (a card under the byline; a sheet from the bottom on phones), and wide screens also show a small
-// "Where it happened" map under Key facts. On a region page: a List | Map switch, the map showing a circle
+// "Where it happened" map under Key facts (a still of the same street map). On a region page: a List | Map switch, the map showing a circle
 // per province with news, sized by its stories.
 // The outline is ph-map.js, each place's coordinates are in places.js. script.js calls window.placeMap.
 (() => {
@@ -52,6 +52,9 @@
 
   const placeHome = (s) => P.of(s.place)[0] || null; // the page "More news from" links to
 
+  // how close the street map starts: closer for a town or city than for a province
+  const zoomOf = (s, p) => (placeHome(s) !== p ? 12.5 : p.kind === "city" ? 11.5 : p.kind === "metro" ? 10.5 : 8.5);
+
   // the byline button; plain text when the place is not on the map
   function chip(s) {
     const p = placeOf(s);
@@ -66,7 +69,7 @@
     const home = placeHome(s), box = around(at(p)), n = all.filter((o) => P.of(o.place).includes(home)).length;
     const region = all.filter((o) => o.region === p.group).length;
     const map = stage(box, [{ at: at(p), html: '<span class="mpt on" @></span>' }, { at: at(p), style: "--d:14px", html: `<span class="mlab on" @>${esc(p.name)}</span>` }], "mstage-pop");
-    lib.story = { s, p, all, zoom: home !== p ? 12.5 : p.kind === "city" ? 11.5 : p.kind === "metro" ? 10.5 : 8.5, row: window.mrow || ((x) => "") };
+    lib.story = { s, p, all, zoom: zoomOf(s, p), row: window.mrow || ((x) => "") };
     return `<div class="pmap-back" data-pmap-close hidden></div>
   <div class="pmap-pop" id="pmap-pop" role="dialog" aria-label="Where this happened" hidden>
     <div class="pmap-h"><div><b>Where this happened</b><small>${esc(P.full(p))} · ${p.group}</small></div><button type="button" class="pmap-x" data-pmap-close aria-label="Close the map">${X}</button></div>
@@ -75,12 +78,16 @@
   </div>`;
   }
 
-  // wide screens: a small map under Key facts that opens the same card
+  // wide screens: a small map under Key facts that opens the same card. Our drawn map shows first; a still of the
+  // street map fades in over it (sideMap). Still empty when that cannot load, so the drawn map stays.
   function side(s) {
     const p = placeOf(s);
     if (!p) return "";
     const box = around(at(p), 60, 44);
-    return `<button type="button" class="pside" data-pmap-open aria-controls="pmap-pop" aria-label="Open the map: ${esc(s.place)}"><span class="pside-h">Where it happened</span>${stage(box, [{ at: at(p), html: '<span class="mpt on" @></span>' }], "", 0, 260)}<span class="pside-f">${PIN}<span>${esc(P.full(p))}</span><small>Open map</small></span></button>`;
+    const zoom = zoomOf(s, p) - 1.5, key = p.slug + zoom;
+    lib.side = { p, zoom, key };
+    requestAnimationFrame(sideMap);
+    return `<button type="button" class="pside" data-pmap-open aria-controls="pmap-pop" aria-label="Open the map: ${esc(s.place)}"><span class="pside-h">Where it happened</span><span class="pside-m">${stage(box, [{ at: at(p), html: '<span class="mpt on" @></span>' }], "", 0, 260)}<span class="pside-l" aria-hidden="true">${stills.has(key) ? still(stills.get(key)) : ""}</span></span><span class="pside-f">${PIN}<span>${esc(P.full(p))}</span><small>Open map</small></span></button>`;
   }
 
   // ---- region pages ----
@@ -234,6 +241,40 @@
     box.querySelector(`.rchip[data-mpick="${CSS.escape(slug)}"]`)?.focus();
     return true;
   };
+
+  // ---- the small map beside a story ----
+  // The street map is drawn once, when the small map is about to be seen, and kept as a picture: no live map stays
+  // running beside the story, and the page can redraw without loading it again. stills: place and zoom -> picture
+  const stills = new Map();
+  const still = (src) => `<img src="${src}" alt=""><span class="mpt on"></span><small>© OpenFreeMap © OpenMapTiles © OpenStreetMap</small>`;
+  let sideSeen = null;
+  function sideMap() {
+    const el = document.querySelector(".pside-l"), st = lib.side;
+    sideSeen?.disconnect();
+    if (!el || !st || el.firstChild || lib.failed || navigator.connection?.saveData) return;
+    // never fires while the small map is hidden (phones), so phones load nothing
+    sideSeen = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      sideSeen.disconnect();
+      loadLib().then(() => {
+        if (!el.isConnected) return;
+        const box = document.createElement("div");
+        box.style.cssText = "position:absolute;inset:0;visibility:hidden";
+        el.parentElement.appendChild(box);
+        const map = new window.maplibregl.Map({ container: box, style: STYLE, center: [st.p.ll[1], st.p.ll[0]], zoom: st.zoom, interactive: false, attributionControl: false, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true } });
+        const done = () => { map.remove(); box.remove(); };
+        map.on("error", (e) => { if (!map.loaded() && /style|Failed to fetch/i.test(String(e.error?.message))) done(); });
+        map.once("idle", () => {
+          const src = map.getCanvas().toDataURL("image/webp", 0.9);
+          done();
+          stills.set(st.key, src);
+          el.innerHTML = still(src);
+          el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350, easing: "ease" });
+        });
+      }).catch(() => {}); // the drawn map stays
+    }, { rootMargin: "100px" });
+    sideSeen.observe(el.parentElement);
+  }
 
   // ---- opening and closing the story map ----
   // the street map with news pins, centred on this story's place, put in the card the first time it opens.

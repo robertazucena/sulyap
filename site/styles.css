@@ -906,6 +906,12 @@ header.top.nav-compact{transform:translateY(calc(-1 * var(--hide-y,0px)))}
 .pside{display:block;width:100%;margin:14px 0 -10px;padding:0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
 .pside-h{display:block;padding:10px 0 8px;font:800 13px/1 var(--display)}
 .pside .mstage{aspect-ratio:60/44;border-radius:var(--r-ctl,6px)}
+/* the street map's still, over our drawn map; the pin stands on its middle */
+.pside-m{display:block;position:relative;overflow:hidden;border-radius:var(--r-ctl,6px)}
+.pside-l{position:absolute;inset:0}
+.pside-l img{display:block;width:100%;height:100%;object-fit:cover}
+.pside-l .mpt{left:50%;top:50%;width:22px;height:22px;margin:-24px 0 0 -11px;background:#c8102e;transform:rotate(-45deg)}
+.pside-l small{position:absolute;right:0;bottom:0;padding:2px 5px;background:rgba(255,255,255,.82);color:#3f444b;font:500 9.5px/1.3 var(--display);white-space:nowrap}
 .pside-f{display:flex;align-items:center;gap:6px;padding:9px 0;font:600 13.5px/1.3 var(--display)}
 .pside-f svg{color:var(--mango);flex:none}
 .pside-f small{margin-left:auto;color:var(--muted);font-weight:500;white-space:nowrap}
