@@ -23,6 +23,7 @@ const Q = `query($a:String!,$t:String!,$d:Date!){viewer{accounts(filter:{account
   countries:rumPageloadEventsAdaptiveGroups(limit:6,filter:{siteTag:$t,date_geq:$d},orderBy:[sum_visits_DESC]){sum{visits} dimensions{countryName}}
   refs:rumPageloadEventsAdaptiveGroups(limit:8,filter:{siteTag:$t,date_geq:$d},orderBy:[sum_visits_DESC]){sum{visits} dimensions{refererHost}}
   devices:rumPageloadEventsAdaptiveGroups(limit:4,filter:{siteTag:$t,date_geq:$d},orderBy:[sum_visits_DESC]){sum{visits} dimensions{deviceType}}
+  stories:rumPageloadEventsAdaptiveGroups(limit:2000,filter:{siteTag:$t,date_geq:$d,requestPath_like:"/story/%"},orderBy:[count_DESC]){count dimensions{requestPath}}
 }}}`;
 
 Deno.serve(async (req) => {
@@ -58,6 +59,12 @@ Deno.serve(async (req) => {
         countries: pick(acc.countries, "countryName"),
         refs: pick(acc.refs, "refererHost").filter((x) => !/sulyap\.(co|pages\.dev)$/.test(x.name)).slice(0, 6),
         devices: pick(acc.devices, "deviceType"),
+        // page views per story (/story/<id>-headline), for the "Sections" panel: the page adds each story's section
+        stories: Object.entries((acc.stories || []).reduce((m: Record<string, number>, x: any) => {
+          const id = /^\/story\/(\d+)/.exec(x.dimensions.requestPath || "")?.[1];
+          if (id) m[id] = (m[id] || 0) + x.count;
+          return m;
+        }, {})).map(([id, views]) => ({ id: +id, views })),
       },
     });
   } catch (e) {

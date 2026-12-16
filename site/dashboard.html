@@ -187,6 +187,20 @@ header.top{view-transition-name:site-header}
     const v = vis.visitors;
     const vdays = v ? fill(v.days, v.since) : [];
     const vToday = vdays.at(-1)?.visits || 0, v7 = vdays.slice(-7).reduce((a, x) => a + x.visits, 0), views7 = vdays.slice(-7).reduce((a, x) => a + x.views, 0);
+    // Sections: story page views per section over the same 14 days, and per story published, so a new section
+    // (Tech, from 2026-12-16) can be compared fairly with the older ones
+    let sections = [];
+    if (v?.stories) {
+      const sinceIso = new Date(Date.parse(v.since + "T00:00:00+08:00")).toISOString();
+      const { data: pub } = await sb.from("stories").select("id,topic,published_at").eq("status", "published").gte("published_at", sinceIso).limit(2000);
+      const ids = v.stories.map((x) => x.id);
+      const { data: seen } = ids.length ? await sb.from("stories").select("id,topic").in("id", ids) : { data: [] };
+      const topicOf = new Map((seen || []).map((x) => [x.id, x.topic]));
+      const agg = {};
+      for (const x of v.stories) { const t = topicOf.get(x.id); if (t) (agg[t] ||= { views: 0, n: 0 }).views += x.views; }
+      for (const x of pub || []) (agg[x.topic] ||= { views: 0, n: 0 }).n++;
+      sections = Object.entries(agg).map(([t, a]) => ({ t, ...a, per: a.n ? a.views / a.n : 0 })).sort((a, b) => b.views - a.views);
+    }
     const updated = new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
 
     if (waiting) $("#deskLink").insertAdjacentHTML("beforeend", `<i>${waiting}</i>`);
@@ -222,7 +236,8 @@ header.top{view-transition-name:site-header}
         <div class="panel"><h3>Where they came from</h3><p class="sub">The site that sent them</p>${list(v.refs, "Mostly typed in or opened from an app. No other sites yet.")}</div>
         <div class="panel"><h3>Countries</h3><p class="sub">Last 14 days</p>${list(v.countries, "No visits yet.")}</div>
         <div class="panel"><h3>Devices</h3><p class="sub">Phone, computer or tablet</p>${list((v.devices || []).map((x) => ({ ...x, name: ({ mobile: "Phone", desktop: "Computer", tablet: "Tablet" })[x.name] || x.name })), "No visits yet.")}</div>
-      </div>` : `
+      </div>
+        <div class="panel" style="margin-top:12px"><h3>Sections</h3><p class="sub">Story page views, last 14 days · stories published · views per story</p>${sections.length ? `<ul class="list">${sections.map((x) => `<li><span class="nm">${TOPIC[x.t] || esc(x.t)}</span><span class="v">${n(x.views)} · ${n(x.n)} · ${x.n ? x.per.toFixed(1) : "–"}</span></li>`).join("")}</ul>` : `<p class="sub">No story views yet.</p>`}</div>` : `
       <div class="note"><b>Visitor numbers aren't connected yet.</b>${vis.reason === "not connected" ? "Cloudflare is counting visits already; one setting links them to this page." : vis.reason === "token rejected" ? "Cloudflare didn't accept the saved token. Save just the token in Supabase as CF_API_TOKEN." : "Cloudflare didn't answer. Try again in a minute."}</div>`}
 
       <h2>Members</h2>
