@@ -31,7 +31,7 @@
     "Newsline Philippines": ["#115e59", "Davao digital newsroom"],
     "Davao Today": ["#5b21b6", "Davao digital newsroom"],
   };
-  const TOPIC_LABEL = { nation: "Nation", business: "Business", regions: "Regions", weather: "Weather", sports: "Sports", ent: "Culture" };
+  const TOPIC_LABEL = { nation: "Nation", business: "Business", regions: "Regions", weather: "Weather", sports: "Sports", ent: "Culture", tech: "Tech" };
 
   const minsAgo = (iso) => (iso ? Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0);
 
@@ -71,7 +71,9 @@
       .slice(0, 4)
       .map((s) => ({ k: TOPIC_LABEL[s.topic] || "Top story", v: s.title.length > 48 ? s.title.slice(0, 46) + "…" : s.title, to: storyUrl(s) }));
     // one unique representative photo per story (photos.js); credits on #/credits
-    const photos = window.SULYAP_ASSIGN ? SULYAP_ASSIGN(stories) : {};
+    // stories with their own photo (below) don't take one from the library, so the library lasts longer without repeats
+    const own = new Set(rows.filter((r) => r.photo?.url).map((r) => r.id));
+    const photos = window.SULYAP_ASSIGN ? SULYAP_ASSIGN(stories.filter((s) => !own.has(s.id))) : {};
     // the newsroom's own find comes first: player, game, moment or team for sports; the person for entertainment
     for (const r of rows) if (r.photo?.url) photos[r.id] = { ...photos[r.id], ...r.photo, srcset: "", wiki: true, onTopic: true };
     const following = Object.keys(outlets).filter((n) => !former[n]).length; // for "We follow N newsrooms"
@@ -86,7 +88,7 @@
 
   function start() {
     const s = document.createElement("script");
-    s.src = "script.js?v=20261215a"; // bump the version with every deploy that changes script.js
+    s.src = "script.js?v=20261216a"; // bump the version with every deploy that changes script.js
     document.body.appendChild(s);
   }
 

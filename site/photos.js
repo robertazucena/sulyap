@@ -315,9 +315,149 @@ window.SULYAP_PHOTOS = {
   "site": "Unsplash",
   "profile": "https://unsplash.com/@johnwolf3?utm_source=sulyap&utm_medium=referral",
   "page": "https://unsplash.com/photos/IL-fBBnF-GU?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_phone": {
+  "src": "https://images.unsplash.com/photo-1423784346385-c1d4dac9893a?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Gilles Lambert",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@gilleslambert?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/pb_lF8VWaPU?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_phone2": {
+  "src": "https://images.unsplash.com/photo-1526045612212-70caf35c14df?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "freestocks",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@freestocks?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/mw6Onwg4frY?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_servers": {
+  "src": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Taylor Vick",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@tvick?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/M5tzZtFCOfs?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_chip": {
+  "src": "https://images.unsplash.com/photo-1562408590-e32931084e23?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Umberto",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@umby?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/jXd2FSvcRr8?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_circuit": {
+  "src": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Alexandre Debiève",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@alexkixa?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/FO7JIlwjOtU?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_laptop": {
+  "src": "https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Ales Nesetril",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@alesnesetril?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/Im7lZjxeLhg?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_keyboard": {
+  "src": "https://images.unsplash.com/photo-1547394765-185e1e68f34e?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Christian Wiediger",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@christianw?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/WkfDrhxDMC8?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_fiber": {
+  "src": "https://images.unsplash.com/photo-1594915440248-1e419eba6611?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Kirill Sh",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@kirill2020?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/eVWWr6nmDf8?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_robot": {
+  "src": "https://images.unsplash.com/photo-1737644467636-6b0053476bb2?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Gabriele Malaspina",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@gabrielemalaspina?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/CjWsslYVnPI?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_robot2": {
+  "src": "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Alex Knight",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@agk42?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/2EJCSULRwC8?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_ai": {
+  "src": "https://images.unsplash.com/photo-1694903089438-bf28d4697d9a?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Igor Omilaev",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@omilaev?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/FHgWFzDDAOs?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_tower": {
+  "src": "https://images.unsplash.com/photo-1643155193188-38eb08e2b54f?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "David Arrowsmith",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@devarrowsmith?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/SsAFdirwkXc?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_tower2": {
+  "src": "https://images.unsplash.com/photo-1602823284936-463177448097?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Kabiur Rahman Riyad",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@riiyad?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/YzZJUXjb9aw?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_lock": {
+  "src": "https://images.unsplash.com/photo-1614064641938-3bbee52942c7?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "FlyD",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@flyd2069?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/mT7lXZPjk7U?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_lock2": {
+  "src": "https://images.unsplash.com/photo-1633265486064-086b219458ec?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Towfiqu barbhuiya",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@towfiqu999999?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/FnA5pAzqhMM?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_code": {
+  "src": "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Chris Ried",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@cdr6934?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/ieic5Tq8YMk?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_code2": {
+  "src": "https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Florian Olivo",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@florianolv?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/4hbJ-eymZ1o?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_gaming": {
+  "src": "https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Javier Martínez",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@cjdante?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/hUD0PUczwJQ?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_gaming2": {
+  "src": "https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Alexey Savchenko",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@alexxsvch?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/k4Akpt5-Sfk?utm_source=sulyap&utm_medium=referral"
+ },
+ "t_wafer": {
+  "src": "https://images.unsplash.com/photo-1587845323226-bad89242c735?auto=format&fit=crop&w=1200&h=800&q=70",
+  "by": "Laura Ockel",
+  "site": "Unsplash",
+  "profile": "https://unsplash.com/@viazavier?utm_source=sulyap&utm_medium=referral",
+  "page": "https://unsplash.com/photos/qOx9KsvpqcM?utm_source=sulyap&utm_medium=referral"
  }
 };
-window.SULYAP_POOLS = {"law": ["gavel", "courtroom", "flag1", "justice", "bldg1", "gavel2", "museumflag", "flag2", "postoffice"], "civic": ["museumflag", "bldg1", "p_civic", "flag1", "bldg2", "museum", "bldg3", "postoffice", "gate", "flag2"], "city": ["skyline", "p_cebu", "araneta", "citynight", "p_city2", "makatinight"], "towers": ["makati", "p_towers", "p_bgc", "makatinight"], "bank": ["peso", "p_bgc", "makati", "p_fintech"], "fintech": ["p_fintech", "peso"], "storm": ["p_storm", "rainsea", "waves", "seafog", "prestorm"], "pump": ["flood1", "p_pump", "flood2"], "coast": ["p_coast1", "p_coast2", "p_coast3"], "court": ["p_sportscourt"], "track": ["p_track"], "farm": ["p_farm"], "river": ["p_river"], "quake": ["p_quake"], "film": ["p_film"], "pines": ["p_pines"], "clinic": ["p_clinic"], "komiks": ["p_komiks"]};
+window.SULYAP_POOLS = {"law": ["gavel", "courtroom", "flag1", "justice", "bldg1", "gavel2", "museumflag", "flag2", "postoffice"], "civic": ["museumflag", "bldg1", "p_civic", "flag1", "bldg2", "museum", "bldg3", "postoffice", "gate", "flag2"], "city": ["skyline", "p_cebu", "araneta", "citynight", "p_city2", "makatinight"], "towers": ["makati", "p_towers", "p_bgc", "makatinight"], "bank": ["peso", "p_bgc", "makati", "p_fintech"], "fintech": ["p_fintech", "peso"], "storm": ["p_storm", "rainsea", "waves", "seafog", "prestorm"], "pump": ["flood1", "p_pump", "flood2"], "coast": ["p_coast1", "p_coast2", "p_coast3"], "court": ["p_sportscourt"], "track": ["p_track"], "farm": ["p_farm"], "river": ["p_river"], "quake": ["p_quake"], "film": ["p_film"], "pines": ["p_pines"], "clinic": ["p_clinic"], "komiks": ["p_komiks"], "tech": ["t_phone", "t_phone2", "t_servers", "t_chip", "t_circuit", "t_laptop", "t_keyboard", "t_fiber", "t_robot", "t_robot2", "t_ai", "t_tower", "t_tower2", "t_lock", "t_lock2", "t_code", "t_code2", "t_gaming", "t_gaming2", "t_wafer"]};
 // Every story gets its OWN photo: oldest stories choose first, so a photo never moves once given.
 // Each group lists the hand-picked Unsplash/Pexels photos first, then the Commons ones (photos-commons.js).
 // Each photo in a few widths, so phones and small cards download a small file.
@@ -356,7 +496,8 @@ window.SULYAP_ASSIGN = (stories) => {
   };
   const topicOf = (t) => { for (const [g, r] of topics) if (r.test(t)) return g; return null; };
   const BALL = /basketball|gilas|fiba|\bnba\b|\bpba\b|uaap|ncaa|cager|hoops|\b\d{2,3}-\d{2,3}\b|spurs|lakers|celtics|warriors|grizzlies|bulls|knicks|nets|heat\b|bucks|nuggets|suns|clippers|rockets|thunder|cavaliers|mavericks|kings\b|magic\b|hawks|hornets|pistons|pacers|raptors|wizards|jazz|blazers|timberwolves|pelicans|76ers|sixers|ginebra|beermen|tnt tropang|magnolia|meralco bolts/i;
-  const keyOf = (s) => (s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
+  // Technology stories have their own photo group (the newsroom gives them the "fintech" scene for the drawings)
+  const keyOf = (s) => (s.topic === "tech" ? "tech" : s.scene === "court" && s.topic !== "sports" ? "law" : s.scene);
   // Sports: the story's own sport, read from its headline, summary and first paragraph (the newsroom's
   // scene list has only "court" and "track", so tennis, football or golf used to get a running track).
   // First match wins, so the specific sports come before the words several share ("court", "match").
@@ -383,9 +524,29 @@ window.SULYAP_ASSIGN = (stories) => {
     return hit ? hit[0] : BALL.test(s.title || "") || BALL.test(t) ? "sp_basketball" : null;
   };
   const SPORT_NEAR = ["sp_arena", "court", "track"];
-  const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"],
+  const near = { law: ["civic"], civic: ["law", "city"], komiks: ["film", "civic"], fintech: ["bank", "towers"], tech: ["fintech"],
     bank: ["towers", "city"], quake: ["storm", "civic"], pines: ["farm"], river: ["pump", "city"], clinic: ["civic"] };
+  // Technology: a photo that fits the story's words (a breach gets the padlock, AI a robot), then any tech photo not
+  // used yet, so no two tech stories share a photo while the pool lasts; after that the least-used tech photo
+  const TECH_FIT = [
+    [/\b(breach|hack|hacker|scam|phishing|malware|ransomware|password|privacy|cyber|leak(ed)? data)/, ["t_lock", "t_lock2"]],
+    [/\b(ai|a\.i\.|artificial intelligence|chatbot|chatgpt|openai|gemini|claude|copilot|robot)/, ["t_robot", "t_ai", "t_robot2"]],
+    [/\b(game|games|gaming|console|nintendo|playstation|xbox|steam|esports)\b/, ["t_gaming", "t_gaming2"]],
+    [/\b(chip|chips|semiconductor|processor|nvidia|tsmc|gpu)\b/, ["t_wafer", "t_chip", "t_circuit"]],
+    [/\b(telco|5g|signal|cell site|globe|smart communications|dito|pldt|converge|internet|broadband|fiber|fibre|satellite|starlink)\b/, ["t_tower", "t_fiber", "t_tower2", "t_servers"]],
+    [/\b(outage|down|cloud|data cent(er|re)|server)\b/, ["t_servers", "t_fiber"]],
+    [/\b(phone|smartphone|iphone|android|samsung|galaxy|pixel|app|apps|tiktok|facebook|messenger|instagram|whatsapp|gcash|maya)\b/, ["t_phone", "t_phone2"]],
+    [/\b(software|update|developer|code|coding|programming|open source)\b/, ["t_code", "t_code2"]],
+    [/\b(laptop|pc|computer|windows|macbook|mac)\b/, ["t_laptop", "t_keyboard"]],
+  ];
+  const techPick = (s) => {
+    const t = [s.title, s.dek].join(" ").toLowerCase();
+    for (const [rx, ks] of TECH_FIT) if (rx.test(t)) { const free = ks.find((k) => all[k] && ok(k)); if (free) return free; }
+    const pool = pools.tech || [];
+    return pool.find(ok) || [...pool].sort((a, b) => (used.get(a) || 0) - (used.get(b) || 0))[0];
+  };
   const pick = (s) => {
+    if (s.topic === "tech" && pools.tech?.length) return techPick(s);
     // the person first; once their photos have each been used twice, the place or subject of the news
     // (a trial story falls back to the Senate, a lotto story to an outlet...) so no photo repeats
     const t = s.title || "";

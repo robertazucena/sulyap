@@ -24,6 +24,7 @@ const PHOTO_WINDOW_H = 48; // only new stories get a photo looked up (no backfil
 const PHOTO_BUDGET_MS = 45_000; // per run: a story takes about 3 s (one Wikimedia request at a time)
 const DRAFTS_PER_RUN = 6; // Claude calls per run (one per story group)
 const DRAFTS_PER_DAY = 15; // new stories per Manila day (from midnight): the editor's desk gets the 15 most-covered
+const TECH_PER_DAY = 3; // of those 15, at most this many Technology stories (worldwide tech; added 2026-12-16)
 const MIN_IMPACT = 4; // Claude rates each story 1-5 for readers (STORY_SCHEMA.impact); below this it is not drafted
 const MIN_OUTLETS = 3; // popular news only: a group needs this many different outlets reporting it before it is drafted
 const MAX_GROUP_ITEMS = 8; // items sent per group
@@ -31,10 +32,12 @@ const ITEM_WINDOW_H = 18; // unassigned items older than this are left alone (mo
 const KNOWN_STORY_WINDOW_H = 72; // recent stories Claude checks a group against, so one event never becomes two stories
 const OPEN_STORY_WINDOW_H = 48; // recent stories that new items may be attached to
 
-const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent"] as const;
+const TOPICS = ["nation", "business", "regions", "weather", "sports", "ent", "tech"] as const;
 const AUTO_TOPICS = new Set<string>([]); // none: an editor approves everything
 const SPORTS_OUTLETS = new Set(["Tiebreaker Times", "Daily Tribune"]); // feeds that carry only sports
 const ENT_OUTLETS = new Set(["PEP.ph"]); // outlets that carry only entertainment
+// outlets that carry only technology (migration 0031): world tech sites, plus YugaTech for the Philippines
+const TECH_OUTLETS = new Set(["The Verge", "TechCrunch", "Engadget", "Ars Technica", "Wired", "BBC Technology", "Guardian Technology", "CNET", "YugaTech"]);
 const REGIONS = ["National", "Luzon", "Visayas", "Mindanao"] as const;
 const SCENES = [
   "bank", "city", "civic", "clinic", "coast", "court", "farm", "film", "fintech",
@@ -112,14 +115,15 @@ async function collect() {
   const { data: sources, error } = await db.from("sources").select("id,name,feed_url,extra_feeds").eq("active", true);
   if (error) throw error;
 
-  // main feed plus any section feeds (sports, entertainment); all count as the same outlet
+  // main feed plus any section feeds (sports, entertainment, technology); all count as the same outlet
   const read = async (url: string) => {
     const res = await fetch(url, {
       headers: { "user-agent": "SulyapBot/1.0 (news index; links back to publishers)" },
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-    const section = /sport/i.test(url) ? "sports" : /entertain|showbiz/i.test(url) ? "ent" : null;
+    const section = /sport/i.test(url) ? "sports" : /entertain|showbiz/i.test(url) ? "ent"
+      : /technology|technews|scitech/i.test(url) ? "tech" : null;
     return parseFeed(await res.text()).slice(0, 60).map((i) => ({ ...i, section }));
   };
   const results = await Promise.allSettled(
@@ -129,7 +133,7 @@ async function collect() {
         .flatMap((r) => (r.status === "fulfilled" ? r.value : []));
       const seen = new Set<string>();
       const items = [...main, ...extra].filter((i) => !seen.has(i.url) && seen.add(i.url));
-      const rows = items.map((i) => ({ ...i, section: SPORTS_OUTLETS.has(s.name) ? "sports" : ENT_OUTLETS.has(s.name) ? "ent" : i.section, source_id: s.id }));
+      const rows = items.map((i) => ({ ...i, section: SPORTS_OUTLETS.has(s.name) ? "sports" : ENT_OUTLETS.has(s.name) ? "ent" : TECH_OUTLETS.has(s.name) ? "tech" : i.section, source_id: s.id }));
       const { error: upErr, count } = await db
         .from("articles")
         .upsert(rows, { onConflict: "url", ignoreDuplicates: true, count: "exact" });
@@ -201,6 +205,13 @@ Next, check the list ALREADY ON SULYAP. If a story there covers the same specifi
   Philippine angle unless it is world-changing; plans and "expected to" stories; routine lotto results; reality-TV
   evictions, pageant results without a Filipino winner, celebrity social-media posts and giveaways; studies of social
   media comments and focus groups; previews of games that will be over by the time readers see the story.
+  Technology (topic "tech"): Sulyap also covers worldwide tech news so Filipinos know the latest, so a world tech story
+  does not need a Philippine angle. Rate 5 or 4: major product launches from the big companies (Apple, Samsung, Google,
+  Microsoft, Meta, OpenAI and the like), outages or big changes in apps and services Filipinos use (Facebook, Messenger,
+  TikTok, YouTube, GCash, Maya, Shopee, Lazada, Grab), large data breaches and scams, major AI news, big-tech government
+  rulings, and Philippine tech news (telcos, internet prices, SIM registration, local launches). Rate 3 or lower:
+  rumours and leaks, deals and discounts, product reviews and how-tos, minor app updates, startup funding rounds. Give a
+  Philippine price or release date only if the items state it. For tech stories use the "fintech" scene.
   Also weigh whether the story has a clear subject a reader recognises (a named person, team or place): those read better and are more likely to have a matching photo. Rate honestly; most days only a handful of stories deserve 5.
 Rules: use only facts stated in the items; never add outside knowledge, figures or quotes. When outlets disagree, say so in the brief and in notes. Attribute claims ("police said", "according to PAGASA"). Neutral tone, no opinion. Pick the closest topic, region (National for nationwide or Manila-government news) and illustration scene.`;
 
@@ -272,6 +283,13 @@ async function draft(arc?: Archive) {
     .from("stories").select("id", { count: "exact", head: true })
     .eq("drafted_by", "claude").gte("created_at", manilaMidnight);
   const budget = arc ? arc.max : Math.max(0, Math.min(DRAFTS_PER_RUN, DRAFTS_PER_DAY - (today ?? 0)));
+  // Technology has its own small share of the day: once it is used up, tech-section groups are left out before paying
+  const { count: techToday0 } = await db
+    .from("stories").select("id", { count: "exact", head: true })
+    .eq("drafted_by", "claude").eq("topic", "tech").gte("created_at", manilaMidnight);
+  let techToday = techToday0 ?? 0;
+  const isTech = (g: Item[]) => g.filter((i) => i.section === "tech").length * 2 > g.length;
+  if (!arc && techToday >= TECH_PER_DAY) groups = groups.filter((g) => !isTech(g));
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return { groups: groups.length, skipped: "ANTHROPIC_API_KEY secret not set" };
 
   // stories already drafted or published around now (for the archive: around that day); grows as this run adds its own
@@ -288,6 +306,7 @@ async function draft(arc?: Archive) {
   let created = 0, joined = 0, calls = 0, inTok = 0, outTok = 0;
   for (const g of groups) {
     if (calls >= budget) break;
+    if (!arc && techToday >= TECH_PER_DAY && isTech(g)) continue;
     calls++;
     const text = g.map((i) => `[${i.id}] (${i.outlet}) ${i.title}${i.summary ? " | " + i.summary : ""}`).join("\n");
     let msg;
@@ -328,6 +347,10 @@ async function draft(arc?: Archive) {
       await db.from("skipped_groups").upsert({ sig: sig(g) });
       continue;
     }
+    if (!arc && s.topic === "tech" && techToday >= TECH_PER_DAY) { // the day's tech share is used up
+      await db.from("skipped_groups").upsert({ sig: sig(g) });
+      continue;
+    }
     const auto = AUTO_TOPICS.has(s.topic);
     const { data: row, error: insErr } = await db.from("stories").insert({
       status: auto ? "published" : "review",
@@ -345,6 +368,7 @@ async function draft(arc?: Archive) {
     await db.from("articles").update({ story_id: row.id }).in("id", used).is("story_id", null);
     onSite.push({ id: row.id, title: s.title });
     created++;
+    if (s.topic === "tech") techToday++;
   }
 
   // Haiku 5.5 list price: $0.10 / 1M input, $0.50 / 1M output (estimate only; other models cost more)

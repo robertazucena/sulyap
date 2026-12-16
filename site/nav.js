@@ -130,6 +130,7 @@
     weather: ["var(--t-weather)", '<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>'],
     sports: ["var(--t-sports)", '<circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 1.5 12 1.5 17 0M3.5 14.5c5-1.5 12-1.5 17 0M12 3c-3 5-3 13 0 18"/>'],
     ent: ["var(--t-ent)", '<rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M3 7l3-4h0M8.5 7l3-4M14 7l3-4M19.5 7l1.5-2"/>'],
+    tech: ["var(--t-tech)", '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>'],
     poll: ["#0e7490", '<path d="M4 13h16v8H4z"/><path d="M8 13V5h8v8"/><path d="m10 9 1.5 1.5L14 8"/>'],
     jobs: ["#7c4a1e", '<rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>'],
   };
