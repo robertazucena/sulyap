@@ -21,7 +21,8 @@ export async function onRequestGet({ request, env, params }) {
   }
 
   const url = storyUrl(story), about = story.dek || story.brief?.[0] || story.title;
-  const photo = /^https:\/\//.test(story.photo?.url || "") ? story.photo.url : null;
+  // official photos (photo.whole) are shown uncropped under the office's terms; share previews crop, so they get the Sulyap card
+  const photo = /^https:\/\//.test(story.photo?.url || "") && !story.photo.whole ? story.photo.url : null;
   const image = photo || `${ORIGIN}/share.png`;
   const outlets = (story.outlets || []).filter((o) => /^https?:\/\//.test(o.url || ""));
   const org = { "@type": "Organization", name: "Sulyap", url: ORIGIN + "/", logo: `${ORIGIN}/apple-touch-icon.png` };

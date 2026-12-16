@@ -1021,3 +1021,6 @@ header.top.nav-compact{transform:translateY(calc(-1 * var(--hide-y,0px)))}
 @keyframes pmap-up{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){.pmap-pop,.pmap-back{animation:none}.mpin{transition:none}}
 .minset{background:#fff;border-color:#dfe3e6}
+/* official photos (government press offices) are shown whole: their terms say the content must not be altered, so no crop, zoom or pan */
+img.ph.whole{object-fit:contain;background:#14171c}a:hover .ill img.ph.whole,.slide.on .slide-art img.ph.whole{transform:none;animation:none}
+.credits img.whole{object-fit:contain;background:#14171c}

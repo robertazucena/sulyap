@@ -341,6 +341,10 @@ header.top{view-transition-name:site-header}
 .pick-ph.on{box-shadow:0 0 0 2px var(--ink)}
 .pick-ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--field)}
 .pick-ph span{display:block;padding:6px 8px;font-size:12px;font-weight:600}
+.imgcard img.whole{object-fit:contain;background:#14171c}
+.offi{display:grid;gap:10px;max-width:560px}
+.offi label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.offi input,.offi select{font:inherit;font-weight:400;padding:7px 9px;border:1px solid var(--rule-2);border-radius:var(--r-ctl,6px);background:var(--field);color:var(--ink);font-size:16px}
 
 .q .imp{font-variant-numeric:tabular-nums}
 @media (max-width:760px){.imgcard{grid-template-columns:1fr}}
@@ -404,10 +408,10 @@ header.top{view-transition-name:site-header}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- the site's photo library: shows the editor the generic photo a story without its own image gets -->
-<script src="photos.js?v=20261216a"></script>
-<script src="photos-commons.js?v=20261216a"></script>
-<script src="photos-sports.js?v=20261216a"></script>
-<script src="photos-subjects.js?v=20261216a"></script>
+<script src="photos.js?v=20261216b"></script>
+<script src="photos-commons.js?v=20261216b"></script>
+<script src="photos-sports.js?v=20261216b"></script>
+<script src="photos-subjects.js?v=20261216b"></script>
 <script>
 const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
 const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser
@@ -621,6 +625,8 @@ async function open(id) {
 // what readers will see: the newsroom's own photo, else the site's generic photo for the story's sport or subject
 function shownImage(s) {
   if (s.photo?.url) {
+    if (s.photo.tier === "official") return { url: s.photo.url, credit: s.photo.credit, page: s.photo.page, own: true, whole: true,
+      kind: `Official photo from the ${s.photo.site}, shown whole (not cropped) with the link to their post. Check it shows this story` };
     if (s.photo.tier === "source") return { url: s.photo.url, credit: s.photo.credit || `Photo: ${s.photo.site}`, page: s.photo.page, own: true,
       kind: `${s.photo.site}'s own photo from their report, credited and linked to it. Check it shows this story, not a file photo of something else` };
     const kind = s.photo.tier === "player" ? `Photo of ${s.photo.title}, found by the newsroom` : s.photo.tier === "subject" ? `Photo of ${s.photo.title}, found by the newsroom` : `Newsroom photo: ${s.photo.title}`;
@@ -635,7 +641,7 @@ function shownImage(s) {
 function imageCard(s) {
   const el = $("#imgcard"); if (!el) return;
   const im = shownImage(s);
-  el.innerHTML = `<figure>${im.url ? `<img src="${esc(im.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+  el.innerHTML = `<figure>${im.url ? `<img${im.whole ? ' class="whole"' : ""} src="${esc(im.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
       <figcaption>${im.page ? `<a href="${esc(im.page)}" target="_blank" rel="noopener">${esc(im.credit)}</a>` : esc(im.credit)}</figcaption></figure>
     <div>
       <h4>Image</h4>
@@ -645,6 +651,7 @@ function imageCard(s) {
         ${im.own && !s.photo_ok_at ? '<button class="btn" id="imgKeep">Keep image</button>' : ""}
         ${im.own ? '<button class="btn" id="imgGeneric">Use generic photo</button>' : ""}
         <button class="btn" id="imgOutlets">${s.photo?.tier === "source" ? "Try another outlet's photo" : "Use an outlet's photo"}</button>
+        <button class="btn" id="imgOfficial">Use an official photo</button>
       </div>
     </div>
     <div class="picks" id="picks" aria-live="polite"></div>`;
@@ -655,13 +662,59 @@ function imageCard(s) {
     setImage({ photo: null, photo_ok_at: null }, "Switched to the generic photo.", () => setImage(before, "Undone."));
   });
   on("#imgOutlets", () => outletPicks(s));
+  on("#imgOfficial", () => officialForm(s));
+}
+// "Use an official photo": a press office that said yes in writing, used on its own terms.
+// Supreme Court PIO (reply of 2026-12-16 pointing to its Credit Attribution Policy): credit the SC Public Information Office,
+// link the original post with the line below, don't alter the photo (so it's shown whole, never cropped), no commercial use.
+// Their site blocks our newsroom, so the editor pastes both links; the photo is shown from the office's own address.
+// Add an office here only after it has approved in writing.
+const OFFICIAL = [
+  { key: "sc", name: "Supreme Court (SC Public Information Office)", site: "SC Public Information Office",
+    note: "Originally published by the Supreme Court Public Information Office.", page: /^https:\/\/sc\.judiciary\.gov\.ph\//,
+    example: "https://sc.judiciary.gov.ph/…" },
+];
+function officialForm(s) {
+  const el = $("#picks"); if (!el) return;
+  if (el.classList.contains("on") && el.dataset.k === "official") { el.classList.remove("on"); el.dataset.k = ""; return; }
+  el.classList.add("on"); el.dataset.k = "official";
+  const o = OFFICIAL[0];
+  el.innerHTML = `<p class="why">An official photo from an office that approved our use in writing. Open the office's post about this story,
+      copy the post's address and the photo's address (right-click the photo, Copy image address), and paste both here.
+      Readers see the whole photo, credited, with “${esc(o.note)}” and a link to the post.</p>
+    <form class="offi" id="offi">
+      <label>Office <select id="offOffice">${OFFICIAL.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("")}</select></label>
+      <label>Their post <input id="offPage" type="url" required placeholder="${esc(o.example)}"></label>
+      <label>Photo address <input id="offImg" type="url" required placeholder="https://…/photo.jpg"></label>
+      <div class="btns"><button class="btn" type="submit">Use this photo</button></div>
+      <p class="why" id="offMsg" aria-live="polite"></p>
+    </form>`;
+  const msg = (t) => ($("#offMsg").textContent = t);
+  $("#offi").onsubmit = (ev) => {
+    ev.preventDefault();
+    const x = OFFICIAL[+$("#offOffice").value], page = $("#offPage").value.trim(), img = $("#offImg").value.trim();
+    if (!x.page.test(page)) return msg(`The post must be on the office's own site (${x.example}).`);
+    if (!/^https:\/\/\S+$/.test(img)) return msg("The photo address must start with https://.");
+    const probe = new Image();
+    probe.referrerPolicy = "no-referrer";
+    probe.onerror = () => msg("That photo address didn't load. Copy the image address again (not the page address).");
+    probe.onload = () => {
+      if (!current || current.id !== s.id) return;
+      const photo = { url: img, src: img, page, by: x.site, site: x.site, license: `© ${x.site}`, licenseUrl: "",
+        title: s.title, tier: "official", credit: `Photo: ${x.site}`, note: x.note, whole: true, commercial: false,
+        retrieved: new Date().toISOString().slice(0, 10) };
+      const before = { photo: s.photo, photo_ok_at: s.photo_ok_at };
+      setImage({ photo, photo_ok_at: new Date().toISOString() }, `Using the ${x.site}'s photo.`, () => setImage(before, "Undone."));
+    };
+    msg("Checking the photo…"); probe.src = img;
+  };
 }
 // "Try another outlet's photo": each outlet's own photo from its report, fetched by the desk function
 const picksFor = new Map(); // story id -> photos, kept while the desk is open
 async function outletPicks(s) {
   const el = $("#picks"); if (!el) return;
-  if (el.classList.contains("on") && picksFor.has(s.id)) { el.classList.remove("on"); return; }
-  el.classList.add("on");
+  if (el.classList.contains("on") && el.dataset.k === "outlets" && picksFor.has(s.id)) { el.classList.remove("on"); el.dataset.k = ""; return; }
+  el.classList.add("on"); el.dataset.k = "outlets";
   if (!picksFor.has(s.id)) {
     el.innerHTML = `<p class="why">Looking at each outlet's report…</p>`;
     try {
