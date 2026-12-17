@@ -342,6 +342,8 @@ header.top{view-transition-name:site-header}
 .pick-ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--field)}
 .pick-ph span{display:block;padding:6px 8px;font-size:12px;font-weight:600}
 .imgcard img.whole{object-fit:contain;background:#14171c}
+.offpaste{margin-top:12px;font-size:13px}
+.offpaste summary{cursor:pointer;color:var(--muted);margin-bottom:10px}
 .offi{display:grid;gap:10px;max-width:560px}
 .offi label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .offi input,.offi select{font:inherit;font-weight:400;padding:7px 9px;border:1px solid var(--rule-2);border-radius:var(--r-ctl,6px);background:var(--field);color:var(--ink);font-size:16px}
@@ -619,6 +621,7 @@ async function open(id) {
   $("#f-title").addEventListener("input", limit); limit(); checked();
   wireActions(s);
   imageCard(s);
+  officialAuto(s);
 }
 
 /* ---------------- story image: keep, use generic, or pick another outlet's photo ---------------- */
@@ -667,45 +670,106 @@ function imageCard(s) {
 // "Use an official photo": a press office that said yes in writing, used on its own terms.
 // Supreme Court PIO (reply of 2026-12-16 pointing to its Credit Attribution Policy): credit the SC Public Information Office,
 // link the original post with the line below, don't alter the photo (so it's shown whole, never cropped), no commercial use.
-// Their site blocks our newsroom, so the editor pastes both links; the photo is shown from the office's own address.
+// Their site blocks servers, so the newsroom can't look; the desk asks it from the editor's own browser instead
+// (their WordPress API allows sulyap.co). It finds the court's posts from the days around the story, keeps the ones
+// whose titles share words with ours, and shows the real photos in them. Pasting both links stays as the fallback.
 // Add an office here only after it has approved in writing.
 const OFFICIAL = [
   { key: "sc", name: "Supreme Court (SC Public Information Office)", site: "SC Public Information Office",
     note: "Originally published by the Supreme Court Public Information Office.", page: /^https:\/\/sc\.judiciary\.gov\.ph\//,
-    example: "https://sc.judiciary.gov.ph/…" },
+    example: "https://sc.judiciary.gov.ph/…", api: "https://sc.judiciary.gov.ph/wp-json/wp/v2/posts",
+    about: /\bSupreme Court\b|\bSC\b|\bChief Justice\b|\b(Senior )?Associate Justice\b|\bjustices\b/ },
 ];
-function officialForm(s) {
+const OFF_STOP = new Set("about after again against also amid among before being between court could from have into just more over said says senate since some than that their them then there these they this those through under until upon what when where which while will with would year years supreme justice justices philippines philippine".split(" "));
+const offWords = (t) => new Set(String(t || "").toLowerCase().replace(/&#?\w+;/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !OFF_STOP.has(w)));
+const offText = (s) => [s.title, s.dek, ...(s.brief || [])].join(" ");
+const offFor = (s) => OFFICIAL.find((x) => x.about.test(offText(s)));
+// a court post's real photos: the 1024-wide copies in the body; text cards, QR codes, logos and seals left out
+function offPhotos(html) {
+  const out = [];
+  for (const m of String(html).matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g)) {
+    const u = m[1].replace(/&amp;/g, "&");
+    if (!/^https:\/\/sc\.judiciary\.gov\.ph\/wp-content\/uploads\/.+\.(jpe?g|webp)$/i.test(u)) continue;
+    if (/briefer|card|advisory|qr|logo|seal|poster|infographic|announcement|notice/i.test(u)) continue;
+    if (!out.includes(u)) out.push(u);
+  }
+  return out;
+}
+const offFound = new Map(); // story id -> [{ url, page, title }], kept while the desk is open
+async function offSearch(s, x) {
+  if (offFound.has(s.id)) return offFound.get(s.id);
+  const t = Date.parse(s.created_at) || Date.now(), iso = (ms) => new Date(ms).toISOString().slice(0, 19);
+  const q = `after=${iso(t - 5 * 864e5)}&before=${iso(t + 2 * 864e5)}&per_page=100&_fields=id,date,link,title`;
+  const posts = [];
+  for (let page = 1; page <= 3; page++) {
+    const res = await fetch(`${x.api}?${q}&page=${page}`);
+    if (!res.ok) { if (page > 1) break; throw new Error(`the court's site answered ${res.status}`); }
+    const got = await res.json(); posts.push(...got);
+    if (got.length < 100) break;
+  }
+  // decisions and opinions (titles starting with a case number) never carry photos
+  const ours = offWords(s.title + " " + (s.dek || ""));
+  const ranked = posts.filter((p) => !/^\s*(G\.R\.|A\.M\.|A\.C\.|[A-Z]{1,4}-|\d)/.test(p.title.rendered))
+    .map((p) => ({ p, n: [...offWords(p.title.rendered)].filter((w) => ours.has(w)).length }))
+    .filter((r) => r.n >= 2).sort((a, b) => b.n - a.n).slice(0, 4);
+  const found = [];
+  for (const { p } of ranked) {
+    const res = await fetch(`${x.api}/${p.id}?_fields=content`);
+    if (!res.ok) continue;
+    const title = p.title.rendered.replace(/&#8217;|&#8216;/g, "'").replace(/&#8220;|&#8221;/g, '"').replace(/&amp;/g, "&").replace(/&#?\w+;/g, "");
+    for (const url of offPhotos((await res.json()).content?.rendered)) found.push({ url, page: p.link, title });
+  }
+  offFound.set(s.id, found);
+  return found;
+}
+function offUse(s, x, url, page) {
+  const photo = { url, src: url, page, by: x.site, site: x.site, license: `© ${x.site}`, licenseUrl: "",
+    title: s.title, tier: "official", credit: `Photo: ${x.site}`, note: x.note, whole: true, commercial: false,
+    retrieved: new Date().toISOString().slice(0, 10) };
+  const before = { photo: s.photo, photo_ok_at: s.photo_ok_at };
+  setImage({ photo, photo_ok_at: new Date().toISOString() }, `Using the ${x.site}'s photo.`, () => setImage(before, "Undone."));
+}
+// court stories look on their own as soon as the story opens; others when the button is pressed
+function officialAuto(s) { if (s.status === "review" && s.photo?.tier !== "official" && offFor(s)) officialForm(s, true); }
+async function officialForm(s, auto) {
   const el = $("#picks"); if (!el) return;
-  if (el.classList.contains("on") && el.dataset.k === "official") { el.classList.remove("on"); el.dataset.k = ""; return; }
+  if (!auto && el.classList.contains("on") && el.dataset.k === "official") { el.classList.remove("on"); el.dataset.k = ""; return; }
+  const x = offFor(s) || OFFICIAL[0];
   el.classList.add("on"); el.dataset.k = "official";
-  const o = OFFICIAL[0];
-  el.innerHTML = `<p class="why">An official photo from an office that approved our use in writing. Open the office's post about this story,
-      copy the post's address and the photo's address (right-click the photo, Copy image address), and paste both here.
-      Readers see the whole photo, credited, with “${esc(o.note)}” and a link to the post.</p>
+  el.innerHTML = `<p class="why">Looking for the ${esc(x.site)}'s photos of this story…</p>`;
+  let list = [], err = "";
+  try { list = await offSearch(s, x); } catch (e) { err = e.message; }
+  if (!current || current.id !== s.id || el.dataset.k !== "official") return;
+  if (auto && !list.length) { el.classList.remove("on"); el.dataset.k = ""; el.innerHTML = ""; return; }
+  el.innerHTML = (list.length
+    ? `<p class="why"><b>${esc(x.site)} photos found.</b> These are from the court's own posts in the days around this story. Click one only if it shows this story's event.
+         Readers see it whole, credited, with “${esc(x.note)}” and a link to the post.</p>
+       <div class="pickgrid">${list.map((p, i) => `<button class="pick-ph${s.photo?.url === p.url ? " on" : ""}" data-i="${i}" title="${esc(p.title)}">
+         <img src="${esc(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(p.title)}${s.photo?.url === p.url ? " · in use" : ""}</span></button>`).join("")}</div>`
+    : `<p class="why">${err ? `Couldn't reach the court's site (${esc(err)}).` : `The ${esc(x.site)} posted no photos of this story. That's usual for rulings: they only get text cards. Keep the outlet's photo.`}</p>`)
+    + `<details class="offpaste"><summary>Paste the links yourself</summary>
     <form class="offi" id="offi">
-      <label>Office <select id="offOffice">${OFFICIAL.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("")}</select></label>
-      <label>Their post <input id="offPage" type="url" required placeholder="${esc(o.example)}"></label>
+      <label>Office <select id="offOffice">${OFFICIAL.map((o, i) => `<option value="${i}">${esc(o.name)}</option>`).join("")}</select></label>
+      <label>Their post <input id="offPage" type="url" required placeholder="${esc(x.example)}"></label>
       <label>Photo address <input id="offImg" type="url" required placeholder="https://…/photo.jpg"></label>
       <div class="btns"><button class="btn" type="submit">Use this photo</button></div>
       <p class="why" id="offMsg" aria-live="polite"></p>
-    </form>`;
+    </form></details>`;
+  el.querySelectorAll(".pick-ph").forEach((b) => b.onclick = () => {
+    const p = list[+b.dataset.i];
+    if (s.photo?.url !== p.url) offUse(s, x, p.url, p.page);
+  });
   const msg = (t) => ($("#offMsg").textContent = t);
   $("#offi").onsubmit = (ev) => {
     ev.preventDefault();
-    const x = OFFICIAL[+$("#offOffice").value], page = $("#offPage").value.trim(), img = $("#offImg").value.trim();
-    if (!x.page.test(page)) return msg(`The post must be on the office's own site (${x.example}).`);
+    const o = OFFICIAL[+$("#offOffice").value], page = $("#offPage").value.trim(), img = $("#offImg").value.trim();
+    if (!o.page.test(page)) return msg(`The post must be on the office's own site (${o.example}).`);
     if (!/^https:\/\/\S+$/.test(img)) return msg("The photo address must start with https://.");
     const probe = new Image();
     probe.referrerPolicy = "no-referrer";
     probe.onerror = () => msg("That photo address didn't load. Copy the image address again (not the page address).");
-    probe.onload = () => {
-      if (!current || current.id !== s.id) return;
-      const photo = { url: img, src: img, page, by: x.site, site: x.site, license: `© ${x.site}`, licenseUrl: "",
-        title: s.title, tier: "official", credit: `Photo: ${x.site}`, note: x.note, whole: true, commercial: false,
-        retrieved: new Date().toISOString().slice(0, 10) };
-      const before = { photo: s.photo, photo_ok_at: s.photo_ok_at };
-      setImage({ photo, photo_ok_at: new Date().toISOString() }, `Using the ${x.site}'s photo.`, () => setImage(before, "Undone."));
-    };
+    probe.onload = () => { if (current && current.id === s.id) offUse(s, o, img, page); };
     msg("Checking the photo…"); probe.src = img;
   };
 }
