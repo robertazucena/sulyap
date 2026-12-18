@@ -61,7 +61,7 @@ ${opts.pre ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;co
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td class="px" style="background:${INK};border-radius:20px 20px 0 0;padding:26px 32px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td style="font:800 20px/1 ${SANS};letter-spacing:.14em;color:#ffffff">SULYAP<span style="color:${MANGO};font-size:16px;vertical-align:top;letter-spacing:0">&#10022;</span></td>
+    <td style="font:800 20px/1 ${SANS};letter-spacing:.14em;color:#ffffff"><img src="https://sulyap.co/apple-touch-icon.png" width="28" height="28" alt="" style="border-radius:6px;vertical-align:middle;margin-right:10px">SULYAP</td>
     <td align="right" style="font:700 11px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:#a8a49a">${opts.kicker ?? ""}</td>
   </tr></table>
 </td></tr>

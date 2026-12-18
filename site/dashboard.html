@@ -19,9 +19,9 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--display);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:14px max(20px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.logo{display:flex;align-items:flex-start;text-decoration:none}
+.logo{display:flex;align-items:center;text-decoration:none}
 .logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
-.logo svg{color:var(--mango);margin:-6px 0 0 -1px}
+.mark{width:26px;height:26px;margin-right:9px;flex:none;border-radius:var(--r-ctl,6px);box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .switch{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-ctl,6px);background:var(--field);white-space:nowrap}
 .switch a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--r-ctl,6px);font:600 13.5px/1 var(--display);color:var(--muted);text-decoration:none;transition:background-color .15s,color .15s}
 .switch a:hover{color:var(--ink)}
@@ -85,8 +85,8 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .skel{color:var(--muted)}
 /* loading: the page-turning paper from the site preloader (styles.css) */
 .pl-wait{min-height:60vh;display:grid;place-content:center;justify-items:center;gap:14px}
-.pl-word{display:flex;align-items:flex-start;gap:2px;font:800 15px/1 var(--display);letter-spacing:.14em}
-.pl-word svg{color:var(--mango);margin-top:-3px;width:9px;height:9px}
+.pl-word{display:flex;align-items:center;gap:2px;font:800 15px/1 var(--display);letter-spacing:.14em}
+.pl-word .mark{width:18px;height:18px;margin-right:6px;flex:none;border-radius:var(--r-ctl,6px)}
 .pl-cap{font:500 11px/1 var(--display);color:var(--muted);letter-spacing:.01em}
 .pl-paper{position:relative;width:112px;height:76px;display:grid;grid-template-columns:1fr 1fr;perspective:900px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.1))}
 .pl-page{display:flex;flex-direction:column;gap:4px;padding:8px 7px;background:color-mix(in srgb,var(--paper) 92%,var(--ink) 8%);border:1px solid var(--line)}
@@ -116,7 +116,7 @@ header.top{view-transition-name:site-header}
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="/" aria-label="Sulyap home"><b>SULYAP</b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></a>
+  <a class="logo" href="/" aria-label="Sulyap home"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></a>
   <nav class="switch" aria-label="Owner tools"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/review" id="deskLink">Editor desk</a></nav>
   <span class="sp"></span>
   <a class="back" href="/" title="Back to the site"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg><span>Back to the site</span></a>
@@ -126,7 +126,7 @@ header.top{view-transition-name:site-header}
     <div class="pl-page pl-right"><i class="pl-mast"></i><i></i><i class="s"></i><i></i><i class="pl-img"></i><i></i><i class="s"></i></div>
     <div class="pl-flip"><div class="pl-page pl-front"><i class="pl-mast"></i><i></i><i></i><i class="s"></i><i class="pl-img"></i><i></i></div><div class="pl-page pl-back"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i class="s"></i><i></i><i></i></div></div>
   </div>
-  <div class="pl-word" aria-hidden="true"><b>SULYAP</b><svg width="12" height="12" viewBox="0 0 14 14"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></div>
+  <div class="pl-word" aria-hidden="true"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></div>
   <div class="pl-cap" aria-hidden="true">Turning to today’s front page</div></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>

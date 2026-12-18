@@ -11,9 +11,9 @@ a:hover{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid var(--mango);outline-offset:2px;border-radius:var(--r-ctl,6px)}
 
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:12px max(20px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.logo{display:flex;align-items:flex-start;text-decoration:none}
+.logo{display:flex;align-items:center;text-decoration:none}
 .logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
-.logo svg{color:var(--mango);margin:-6px 0 0 -1px}
+.mark{width:26px;height:26px;margin-right:9px;flex:none;border-radius:var(--r-ctl,6px);box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .doc-nav{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-ctl,6px);background:var(--field)}
 .doc-nav a{padding:6px 14px;border-radius:var(--r-ctl,6px);font:600 13.5px/1 var(--display);color:var(--muted);text-decoration:none}
 .doc-nav a:hover{color:var(--ink)}

@@ -37,16 +37,16 @@ textarea,input{caret-color:var(--ink)}
 
 /* ---------- top bar ---------- */
 .bar{--bar:104px;min-height:58px;display:flex;flex-wrap:wrap;align-items:center;column-gap:18px;padding:0 20px;border-bottom:1px solid var(--rule);background:var(--paper);position:relative;z-index:3}
-.brand{display:flex;align-items:flex-start;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.brand{display:flex;align-items:center;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .brand b{font:600 22px/1 var(--sans);font-stretch:80%;letter-spacing:2px}
-.brand svg{color:var(--mango);margin:-6px 0 0 -1px}
+.mark{width:26px;height:26px;margin-right:9px;flex:none;border-radius:var(--r-ctl,6px);box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .switch{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-ctl,6px);background:var(--field);white-space:nowrap}
 .switch a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--r-ctl,6px);font:600 13.5px/1 var(--sans);color:var(--muted);text-decoration:none;transition:background-color .15s,color .15s}
 .switch a:hover{color:var(--ink)}
 .switch a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--rule)}
 .switch i{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-ctl,6px);background:var(--mango);color:#111;font:700 11px/18px var(--sans);text-align:center}
 .bar>.brand{height:58px;align-items:center}
-.bar>.brand svg{margin-top:-14px}
+
 .bar>.me{height:30px}
 .bar>.tabs{display:flex;order:10;flex:0 0 calc(100% + 40px);margin:0 -20px;padding:0 10px;height:46px;border-top:1px solid var(--rule);gap:2px}
 .tab,.btn,.link,.run{white-space:nowrap}
@@ -316,8 +316,8 @@ header.top{view-transition-name:site-header}
 .pl-flip .pl-page{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:0 6px 6px 0}
 .pl-flip .pl-back{transform:rotateY(180deg);border-radius:6px 0 0 6px}
 @keyframes pl-turn{0%,12%{transform:rotateY(0)}55%{box-shadow:0 0 30px rgba(0,0,0,.18)}88%,100%{transform:rotateY(-180deg)}}
-.pl-word{display:flex;align-items:flex-start;gap:2px;font:800 15px/1 var(--sans);letter-spacing:.14em}
-.pl-word svg{color:var(--mango);margin-top:-3px;width:9px;height:9px}
+.pl-word{display:flex;align-items:center;gap:2px;font:800 15px/1 var(--sans);letter-spacing:.14em}
+.pl-word .mark{width:18px;height:18px;margin-right:6px;flex:none;border-radius:var(--r-ctl,6px)}
 .pl-cap{font:500 11px/1 var(--sans);color:var(--muted);letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){.pl-flip{animation:none!important}}
 /* story image: reviewed with the story */
@@ -357,7 +357,7 @@ header.top{view-transition-name:site-header}
 <body>
 
 <header class="bar">
-  <a class="brand" href="/" aria-label="Sulyap home"><b>SULYAP</b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></a>
+  <a class="brand" href="/" aria-label="Sulyap home"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></a>
   <nav class="switch" aria-label="Owner tools"><a href="/dashboard">Dashboard</a><a href="/review" aria-current="page">Editor desk</a></nav>
   <nav class="tabs hidden" id="tabs" role="tablist" aria-label="Story lists">
     <button class="tab" role="tab" data-s="review" aria-selected="true">To review <span class="count" id="c-review"></span></button>
@@ -382,7 +382,7 @@ header.top{view-transition-name:site-header}
     <div class="pl-page pl-right"><i class="pl-mast"></i><i></i><i class="s"></i><i></i><i class="pl-img"></i><i></i><i class="s"></i></div>
     <div class="pl-flip"><div class="pl-page pl-front"><i class="pl-mast"></i><i></i><i></i><i class="s"></i><i class="pl-img"></i><i></i></div><div class="pl-page pl-back"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i class="s"></i><i></i><i></i></div></div>
   </div>
-  <div class="pl-word" aria-hidden="true"><b>SULYAP</b><svg width="12" height="12" viewBox="0 0 14 14"><path d="M7 0 C7.5 4.2 9.8 6.5 14 7 C9.8 7.5 7.5 9.8 7 14 C6.5 9.8 4.2 7.5 0 7 C4.2 6.5 6.5 4.2 7 0Z" fill="currentColor"/></svg></div>
+  <div class="pl-word" aria-hidden="true"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></div>
   <div class="pl-cap" aria-hidden="true">Turning to today’s front page</div>
 </div>
 
@@ -410,10 +410,10 @@ header.top{view-transition-name:site-header}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- the site's photo library: shows the editor the generic photo a story without its own image gets -->
-<script src="photos.js?v=20261216b"></script>
-<script src="photos-commons.js?v=20261216b"></script>
-<script src="photos-sports.js?v=20261216b"></script>
-<script src="photos-subjects.js?v=20261216b"></script>
+<script src="photos.js?v=20261218a"></script>
+<script src="photos-commons.js?v=20261218a"></script>
+<script src="photos-sports.js?v=20261218a"></script>
+<script src="photos-subjects.js?v=20261218a"></script>
 <script>
 const URL_ = "https://awtbdzniyopcwolvrmuc.supabase.co";
 const KEY = "sb_publishable_UAGCHUEUOCW_uhdWoAvDUQ_qdUYzq_b"; // publishable: safe in the browser

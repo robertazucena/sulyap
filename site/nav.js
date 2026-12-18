@@ -163,7 +163,7 @@
 })();
 
 // ---------- Christmas season (Dec 1 to Jan 6, Manila time) ----------
-// A parol takes the logo star's place, a string of lights hangs under the header, and a greeting counts down to Christmas.
+// A parol takes the place after the logo, a string of lights hangs under the header, and a greeting counts down to Christmas.
 // ?xmas=1 previews it any day; readers can switch it off (the × on the greeting), remembered on this device.
 (() => {
   const q = new URLSearchParams(location.search).get("xmas");
