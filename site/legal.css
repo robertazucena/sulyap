@@ -12,7 +12,7 @@ a:hover{text-decoration-color:currentColor}
 
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:12px max(20px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;text-decoration:none}
-.logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
+.logo b{font:800 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
 .mark{width:13.8px;height:17.5px;margin-right:2.5px;flex:none;overflow:visible}
 .doc-nav{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-ctl,6px);background:var(--field)}
 .doc-nav a{padding:6px 14px;border-radius:var(--r-ctl,6px);font:600 13.5px/1 var(--display);color:var(--muted);text-decoration:none}
