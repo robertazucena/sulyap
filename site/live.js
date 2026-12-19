@@ -88,7 +88,7 @@
 
   function start() {
     const s = document.createElement("script");
-    s.src = "script.js?v=20261219a"; // bump the version with every deploy that changes script.js
+    s.src = "script.js?v=20261220a"; // bump the version with every deploy that changes script.js
     document.body.appendChild(s);
   }
 

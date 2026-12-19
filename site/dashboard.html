@@ -21,7 +21,7 @@ a{color:inherit}
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:14px max(20px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;text-decoration:none}
 .logo b{font:600 22px/1 var(--display);font-stretch:80%;letter-spacing:2px}
-.mark{width:26px;height:26px;margin-right:9px;flex:none;border-radius:var(--r-ctl,6px);box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.mark{width:13.8px;height:17.5px;margin-right:2.5px;flex:none;overflow:visible}
 .switch{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-ctl,6px);background:var(--field);white-space:nowrap}
 .switch a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--r-ctl,6px);font:600 13.5px/1 var(--display);color:var(--muted);text-decoration:none;transition:background-color .15s,color .15s}
 .switch a:hover{color:var(--ink)}
@@ -86,7 +86,7 @@ h2::after{content:"";flex:1;height:1px;background:var(--line)}
 /* loading: the page-turning paper from the site preloader (styles.css) */
 .pl-wait{min-height:60vh;display:grid;place-content:center;justify-items:center;gap:14px}
 .pl-word{display:flex;align-items:center;gap:2px;font:800 15px/1 var(--display);letter-spacing:.14em}
-.pl-word .mark{width:18px;height:18px;margin-right:6px;flex:none;border-radius:var(--r-ctl,6px)}
+.pl-word .mark{width:9.5px;height:12px;margin-right:0}
 .pl-cap{font:500 11px/1 var(--display);color:var(--muted);letter-spacing:.01em}
 .pl-paper{position:relative;width:112px;height:76px;display:grid;grid-template-columns:1fr 1fr;perspective:900px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.1))}
 .pl-page{display:flex;flex-direction:column;gap:4px;padding:8px 7px;background:color-mix(in srgb,var(--paper) 92%,var(--ink) 8%);border:1px solid var(--line)}
@@ -116,7 +116,7 @@ header.top{view-transition-name:site-header}
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="/" aria-label="Sulyap home"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></a>
+  <a class="logo" href="/" aria-label="Sulyap home"><svg class="mark" viewBox="88 68 885 1122" aria-hidden="true" focusable="false"><path fill="currentColor" d="M189 604C131 545 100 488 100 400C100 200 300 68 560 68C760 68 937 130 937 240C937 302 892 350 835 350C735 350 720 245 555 245C400 245 300 330 300 430C300 475 323 512 355 543Q262 570 189 604Z"/><path fill="currentColor" d="M410 672L425 650Q620 625 825 655C910 705 960 780 960 880C960 1060 780 1190 540 1190C300 1190 108 1050 108 915C108 870 155 838 210 838C330 838 320 975 520 980C620 980 690 930 690 850C690 760 560 705 410 672Z"/><path fill="#ffbc04" d="M387 536C391 460 460 394 556 394C652 394 721 455 725 522Q556 491 387 536Z"/><path fill="#ffbc04" d="M88 752C330 535 760 496 973 699C780 640 450 610 88 752Z"/></svg><b>ULYAP</b></a>
   <nav class="switch" aria-label="Owner tools"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/review" id="deskLink">Editor desk</a></nav>
   <span class="sp"></span>
   <a class="back" href="/" title="Back to the site"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg><span>Back to the site</span></a>
@@ -126,7 +126,7 @@ header.top{view-transition-name:site-header}
     <div class="pl-page pl-right"><i class="pl-mast"></i><i></i><i class="s"></i><i></i><i class="pl-img"></i><i></i><i class="s"></i></div>
     <div class="pl-flip"><div class="pl-page pl-front"><i class="pl-mast"></i><i></i><i></i><i class="s"></i><i class="pl-img"></i><i></i></div><div class="pl-page pl-back"><i class="pl-mast"></i><i class="pl-img"></i><i></i><i class="s"></i><i></i><i></i></div></div>
   </div>
-  <div class="pl-word" aria-hidden="true"><img class="mark" src="/mark.svg" width="28" height="28" alt=""><b>SULYAP</b></div>
+  <div class="pl-word" aria-hidden="true"><svg class="mark" viewBox="88 68 885 1122" aria-hidden="true" focusable="false"><path fill="currentColor" d="M189 604C131 545 100 488 100 400C100 200 300 68 560 68C760 68 937 130 937 240C937 302 892 350 835 350C735 350 720 245 555 245C400 245 300 330 300 430C300 475 323 512 355 543Q262 570 189 604Z"/><path fill="currentColor" d="M410 672L425 650Q620 625 825 655C910 705 960 780 960 880C960 1060 780 1190 540 1190C300 1190 108 1050 108 915C108 870 155 838 210 838C330 838 320 975 520 980C620 980 690 930 690 850C690 760 560 705 410 672Z"/><path fill="#ffbc04" d="M387 536C391 460 460 394 556 394C652 394 721 455 725 522Q556 491 387 536Z"/><path fill="#ffbc04" d="M88 752C330 535 760 496 973 699C780 640 450 610 88 752Z"/></svg><b>ULYAP</b></div>
   <div class="pl-cap" aria-hidden="true">Turning to today’s front page</div></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
