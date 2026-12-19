@@ -654,7 +654,7 @@ function imageCard(s) {
         ${im.own && !s.photo_ok_at ? '<button class="btn" id="imgKeep">Keep image</button>' : ""}
         ${im.own ? '<button class="btn" id="imgGeneric">Use generic photo</button>' : ""}
         <button class="btn" id="imgOutlets">${s.photo?.tier === "source" ? "Try another outlet's photo" : "Use an outlet's photo"}</button>
-        <button class="btn" id="imgOfficial">Use an official photo</button>
+        ${offFor(s) || s.photo?.tier === "official" ? '<button class="btn" id="imgOfficial">Use an official photo</button>' : ""}
       </div>
     </div>
     <div class="picks" id="picks" aria-live="polite"></div>`;
@@ -678,13 +678,15 @@ const OFFICIAL = [
   { key: "sc", name: "Supreme Court (SC Public Information Office)", site: "SC Public Information Office",
     note: "Originally published by the Supreme Court Public Information Office.", page: /^https:\/\/sc\.judiciary\.gov\.ph\//,
     example: "https://sc.judiciary.gov.ph/…", api: "https://sc.judiciary.gov.ph/wp-json/wp/v2/posts",
-    about: /\bSupreme Court\b|\bSC\b|\bChief Justice\b|\b(Senior )?Associate Justice\b|\bjustices\b/ },
+    about: /\bSupreme Court\b|\bSC\b|\bChief Justice\b|\bAssociate Justice\b/,
+    // other countries' top courts, and Philippine courts the approval doesn't cover
+    not: /\b(U\.?S\.?|United States|American?|UK|British|Israeli?|Indian?|Indonesian?|Japan(ese)?|(South )?Korean?|Brazil(ian)?|Canad(a|ian)|Australian?|Pakistani?|Spain|Spanish|Mexic(o|an)|Russian?|Iranian?|Sandiganbayan|Court of Appeals|CA|Appeals|Tax)(['’]s?)? (top court|Supreme Court|(Presiding |Chief |Senior )?(Associate )?Justice)\b/g },
 ];
 const OFF_STOP = new Set("about after again against also amid among before being between court could from have into just more over said says senate since some than that their them then there these they this those through under until upon what when where which while will with would year years supreme justice justices philippines philippine".split(" "));
 const offWords = (t) => new Set(String(t || "").toLowerCase().replace(/&#?\w+;/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !OFF_STOP.has(w)));
-const offText = (s) => [s.title, s.dek, ...(s.brief || [])].join(" ");
-const offFor = (s) => OFFICIAL.find((x) => x.about.test(offText(s)));
+// the headline or the line under it must name the office: a passing mention further down doesn't make it their story
+const offFor = (s) => OFFICIAL.find((x) => x.about.test([s.title, s.dek].join(" ").replace(x.not, " ")));
 // a court post's real photos: the 1024-wide copies in the body; text cards, QR codes, logos and seals left out
 function offPhotos(html) {
   const out = [];
@@ -747,7 +749,7 @@ async function officialForm(s, auto) {
          Readers see it whole, credited, with “${esc(x.note)}” and a link to the post.</p>
        <div class="pickgrid">${list.map((p, i) => `<button class="pick-ph${s.photo?.url === p.url ? " on" : ""}" data-i="${i}" title="${esc(p.title)}">
          <img src="${esc(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(p.title)}${s.photo?.url === p.url ? " · in use" : ""}</span></button>`).join("")}</div>`
-    : `<p class="why">${err ? `Couldn't reach the court's site (${esc(err)}).` : `The ${esc(x.site)} posted no photos of this story. That's usual for rulings: they only get text cards. Keep the outlet's photo.`}</p>`)
+    : `<p class="why">${err ? `Couldn't reach the court's site (${esc(err)}).` : `No matching photo found from the ${esc(x.site)}. That's usual for rulings: they only get text cards. Use an outlet's photo instead.`}</p>`)
     + `<details class="offpaste"><summary>Paste the links yourself</summary>
     <form class="offi" id="offi">
       <label>Office <select id="offOffice">${OFFICIAL.map((o, i) => `<option value="${i}">${esc(o.name)}</option>`).join("")}</select></label>
